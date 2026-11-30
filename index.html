@@ -282,7 +282,7 @@ let state = {
   lastPendingCategoryEmailDate:"",
   lastProductionReminderDate:"",
   itemMaster:[], dispatches:[], purchaseOrders:[], gatePasses:[],
-  mtItems:[], mtPos:[], mtDispatches:[], mtPackings:[], bomMaster:[], productionPlans:[], storeLedger:[], grns:[], mtBomMaster:[], mtProductionPlans:[], mtDivisions:["AVENUE","STYLE","VISHAL MEGA MART"], storeItems:[], storeQtyTypes:["Box","Pcs","Kgs"], storeCategories:[], auditLog:[], stockRequests:[], storeGatePasses:[], editRequests:[], storeBatches:[],
+  mtItems:[], mtPos:[], mtDispatches:[], mtPackings:[], bomMaster:[], productionPlans:[], storeLedger:[], grns:[], mtBomMaster:[], mtProductionPlans:[], mtDivisions:["AVENUE","STYLE","VISHAL MEGA MART"], storeItems:[], storeQtyTypes:["Box","Pcs","Kgs"], storeCategories:[], auditLog:[], stockRequests:[], storeGatePasses:[], payWorkers:[], payAtt:[], payAdv:[], editRequests:[], storeBatches:[],
   mouldItems:[], mouldMats:[], mouldColours:[], mouldPrograms:[], mouldProducts:[], mouldGroups:[], appSettings:{},
   activeTab:"packing"
 };
@@ -588,7 +588,7 @@ function tabAllowed(tab){
   const u=state.currentUser;if(!u||!tab)return false;
   if(u.role==="admin")return true;
   if(u.role==="owner")return OWNER_TABS.includes(tab);
-  if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport")return false;
+  if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport"||PAY_TAB_KEYS.includes(tab))return false;
   if(["accParty","accBills","accPay","accRates","accOut"].includes(tab))return canAcc();
   if(tab==="creditNote"||tab==="debitNote")return can("invoice");
   return can(tab);
@@ -1827,7 +1827,7 @@ function backfillDispatchItemBatches(){
 function buildBackupData(){
   const map={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",
     purchaseOrders:"pos",mtPos:"mt_pos",mtDispatches:"mt_dispatches",batchOptions:"batch_options",
-    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
+    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",payWorkers:"pay_workers",payAtt:"pay_att",payAdv:"pay_adv",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
   const backup={ _meta:{app:"JimitPetLLP",exportedAt:new Date().toISOString(),version:1}, data:{} };
   Object.entries(map).forEach(([sk,dbk])=>{ backup.data[dbk]=state[sk]; });
   backup.data.tombstones=Tombstone.get();
@@ -1886,7 +1886,7 @@ function shellHtml(){
     {key:"mtSalesDashboard",label:"📊 MT Sales Dashboard",perm:"mtSalesDashboard"},
     {key:"store",label:"🏬 Store",perm:"store"},
     {key:"inventoryStock",label:"📦 Inventory Stock",perm:"inventoryStock"},{key:"canMake",label:"✅ Can Make Report",perm:"canMake"},{key:"accParty",label:"👥 Party Master",perm:"accounts"},{key:"accBills",label:"🧾 Bills (Sale / Purchase)",perm:"accounts"},{key:"accPay",label:"💵 Receipt / Payment",perm:"accounts"},{key:"accRates",label:"🏷️ Item Rates",perm:"accounts"},{key:"accOut",label:"📊 Accounts (Ledger / Ageing)",perm:"accounts"},{key:"invoice",label:"🧾 Invoice",perm:"invoice"},{key:"creditNote",label:"↩️ Credit Note",perm:"invoice"},{key:"debitNote",label:"📑 Debit Note",perm:"invoice"},{key:"productionReport",label:"📊 Production Report",perm:"productionReport"},{key:"minStock",label:"🛒 Min Stock & Purchase",perm:"minStock"},{key:"mtReport",label:"📈 MT Delivery Report",perm:"mtReport"},{key:"programStock",label:"✅ Program Stock Check",perm:"programStock"},
-    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"}]:[])
+    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payEntry",label:"📝 Daily Entry",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"}]:[])
   ].filter(t=>t.perm==="accounts"?canAcc():can(t.perm));
   // ── TAB GROUPS (sirf navigation grouping; tabs ka kaam same hai) ──
   const TAB_GROUPS=[
@@ -1896,6 +1896,7 @@ function shellHtml(){
     {k:"mtGrp",label:"🏪 MT",keys:["mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","mtPlanner","mtSalesDashboard","mtReport"]},
     {k:"storeGrp",label:"🏬 STORE/REPORTS",keys:["store","inventoryStock","canMake","productionReport","minStock","programStock"]},
     {k:"accGrp",label:"💰 ACCOUNTS",keys:["accParty","accBills","accPay","accRates","accOut"]},
+    {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","payroll","paySummary","payBonus","payAdvance","payWorkers"]},
     {k:"adminGrp",label:"🛠️ UTILITY",keys:["userManagement","recycleBin","yearEnd","auditLog","periodReport"]}
   ];
   window.__tabGroups={};
@@ -1941,7 +1942,7 @@ function renderTabContent(){
   const fns={packing:renderPackingTab,pendingStock:renderPendingStockTab,stockSummary:renderStockSummaryTab,
     dispatch:renderDispatchTab,dispatchRegister:renderDispatchRegisterTab,gatePass:renderGatePassTab,po:renderPOTab,
     pendingOrder:renderPendingOrderTab,orderVsAvailable:renderOrderVsAvailableTab,mtPo:renderMTPoTab,mtDispatch:renderMTDispatchTab,
-    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab};
+    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab};
   el.innerHTML=(fns[state.activeTab]||(() =>""))();
   ownerSanitize();
   const mr=document.getElementById("modalRoot");if(mr)mr.innerHTML=renderItemMasterModal()+renderMtItemModal();
@@ -6090,7 +6091,7 @@ const MtWhyApp={
 // ══════════════════════════════════════════════════════════════════════════
 const CLOUD_URL="https://hawuifhzjwvdaieowpkj.supabase.co";
 const CLOUD_KEY="sb_publishable_hnfEhQ7HBPEFLjYoXpQiMw_JePcUjuB";
-const CLOUD_PROP_OF={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",pos:"purchaseOrders",mt_pos:"mtPos",mt_dispatches:"mtDispatches",batch_options:"batchOptions",mt_items:"mtItems",mt_packings:"mtPackings",item_master:"itemMaster",bom_master:"bomMaster",production_plans:"productionPlans",store_ledger:"storeLedger",grns:"grns",mt_bom_master:"mtBomMaster",mould_items:"mouldItems",mould_mats:"mouldMats",mould_colours:"mouldColours",mould_programs:"mouldPrograms",mould_products:"mouldProducts",mould_groups:"mouldGroups",app_settings:"appSettings",mt_production_plans:"mtProductionPlans",mt_divisions:"mtDivisions",store_items:"storeItems",store_qty_types:"storeQtyTypes",store_categories:"storeCategories",audit_log:"auditLog",stock_requests:"stockRequests",store_gate_passes:"storeGatePasses",edit_requests:"editRequests",store_batches:"storeBatches",recycle_bin:"recycleBin",next_challan_override:"nextChallanOverride",party_emails:"partyEmails",auto_triggered_products:"autoTriggeredProducts",gate_passes:"gatePasses",parties:"parties",acc_bills:"accBills",acc_receipts:"accReceipts",invoices:"invoices",credit_notes:"creditNotes",debit_notes:"debitNotes",item_rates:"itemRates",company:"company"};
+const CLOUD_PROP_OF={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",pos:"purchaseOrders",mt_pos:"mtPos",mt_dispatches:"mtDispatches",batch_options:"batchOptions",mt_items:"mtItems",mt_packings:"mtPackings",item_master:"itemMaster",bom_master:"bomMaster",production_plans:"productionPlans",store_ledger:"storeLedger",grns:"grns",mt_bom_master:"mtBomMaster",mould_items:"mouldItems",mould_mats:"mouldMats",mould_colours:"mouldColours",mould_programs:"mouldPrograms",mould_products:"mouldProducts",mould_groups:"mouldGroups",app_settings:"appSettings",mt_production_plans:"mtProductionPlans",mt_divisions:"mtDivisions",store_items:"storeItems",store_qty_types:"storeQtyTypes",store_categories:"storeCategories",audit_log:"auditLog",stock_requests:"stockRequests",store_gate_passes:"storeGatePasses",pay_workers:"payWorkers",pay_att:"payAtt",pay_adv:"payAdv",edit_requests:"editRequests",store_batches:"storeBatches",recycle_bin:"recycleBin",next_challan_override:"nextChallanOverride",party_emails:"partyEmails",auto_triggered_products:"autoTriggeredProducts",gate_passes:"gatePasses",parties:"parties",acc_bills:"accBills",acc_receipts:"accReceipts",invoices:"invoices",credit_notes:"creditNotes",debit_notes:"debitNotes",item_rates:"itemRates",company:"company"};
 function cloudStable(v){
   if(v===undefined||v===null)return "null";
   if(typeof v!=="object")return JSON.stringify(v);
@@ -6848,9 +6849,525 @@ const CloudFilesApp={
   }
 };
 
+
+// ══════════ v21: PAYROLL (Attendance + Payment + Slip + Summary + Diwali Bonus + Advance) — sirf ADMIN ══════════
+// Data: payWorkers (worker master), payAtt (worker x month: roz ka In/Out + is mahine ka advance/gatepass kata), payAdv (advance diya ka ledger)
+// Payment formula (Excel jaisa): mahine ke total minute -> 10 min me round -> Rate x minute / 720  (rate = 12 ghante ke din ka). OT ka extra rate nahi.
+const PAY_TEAMS=["Company","Nepal","Shivvan"];
+const PAY_TYPES={hourly:"Hourly — rate 12 ghante ke din ka",fixed:"Fixed amount (dikhega)",fixedHidden:"Fixed (amount nahi dikhega)",attOnly:"Sirf Attendance (payment nahi)"};
+const PAY_TAB_KEYS=["payEntry","payroll","paySummary","payBonus","payWorkers","payAdvance"];
+const PAY_MONTHS_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
+
+function payNum(x){const n=Number(x);return isFinite(n)?n:0;}
+function payFmt(n){return "₹"+payNum(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function payLocalDate(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
+function payMonthName(m){const p=String(m||"").split("-");return(PAY_MONTHS_EN[(+p[1])-1]||"?")+" "+p[0];}
+function payDaysIn(m){const p=String(m).split("-").map(Number);return new Date(p[0],p[1],0).getDate();}
+function payAddMonth(m,n){const p=String(m).split("-").map(Number);const d=new Date(p[0],p[1]-1+n,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
+function payMins(i,o){
+  if(!i||!o)return null;
+  const a=String(i).split(":"),b=String(o).split(":");if(a.length<2||b.length<2)return null;
+  const x=(+a[0])*60+(+a[1]),y=(+b[0])*60+(+b[1]);if(isNaN(x)||isNaN(y))return null;
+  return y-x+(y<x?1440:0);
+}
+function payHm(m){m=Math.round(m);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0");}
+function payUid(){payUid.n=(payUid.n||0)+1;return Date.now()*1000+(payUid.n%1000);}
+function payList(k){if(!Array.isArray(state[k]))state[k]=[];return state[k];}
+function payWorkersAll(){return payList("payWorkers");}
+function payWorkerById(id){return payWorkersAll().find(function(w){return w.id===id;});}
+function payFindRec(wid,month){return payList("payAtt").find(function(r){return r.wid===wid&&r.month===month;});}
+function payMonthActive(month){return payList("payAtt").some(function(r){return r.month===month;});}
+function payMonths(){return Array.from(new Set(payList("payAtt").map(function(r){return r.month;}))).sort();}
+function payCurMonth(){return temp.pyrMonth||(payMonths().slice(-1)[0])||payLocalDate().slice(0,7);}
+function payTeamOrder(t){const i=PAY_TEAMS.indexOf(t);return i<0?99:i;}
+function payWorkersSorted(team){
+  return payWorkersAll().map(function(w,i){return{w:w,i:i};}).filter(function(x){return!team||team==="All"||x.w.team===team;})
+    .sort(function(a,b){return payTeamOrder(a.w.team)-payTeamOrder(b.w.team)||a.i-b.i;}).map(function(x){return x.w;});
+}
+// ── ek worker ka ek mahine ka hisaab ──
+function payCalc(w,month){
+  const rec=payFindRec(w.id,month);
+  let mins=0,days=0;
+  if(rec&&rec.d)for(const k in rec.d){const e=rec.d[k];const m=payMins(e&&e[0],e&&e[1]);if(m!=null){mins+=m;days++;}}
+  const rm=Math.round(mins/10+1e-9)*10;
+  const adv=rec?payNum(rec.adv):0,gate=rec?payNum(rec.gate):0;
+  let gross=0,show=true;
+  if(w.type==="hourly")gross=payNum(w.rate)*rm/720;
+  else if(w.type==="fixed")gross=payMonthActive(month)?payNum(w.fixed):0;
+  else show=false;
+  const net=show?gross-adv-gate:0;
+  const H=Math.floor(rm/60),M=rm%60;
+  return{rec:rec,days:days,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
+}
+// advance ledger: month tak (us mahine ka kata shamil) kitna diya, kitna kata, kitna baaki
+function payAdvBal(wid,month){
+  const endDate=month?(month+"-"+String(payDaysIn(month)).padStart(2,"0")):"9999-12-31";
+  let given=0,ded=0;
+  payList("payAdv").forEach(function(a){if(a.wid===wid&&String(a.date||"")<=endDate)given+=payNum(a.amount);});
+  payList("payAtt").forEach(function(r){if(r.wid===wid&&(!month||r.month<=month))ded+=payNum(r.adv);});
+  return{given:given,ded:ded,bal:given-ded};
+}
+function paySubNav(cur){
+  const items=[["payEntry","📝 Daily Entry"],["payroll","💰 Payroll & Slip"],["paySummary","📊 Monthly Summary"],["payBonus","🎁 Diwali Bonus"],["payAdvance","💸 Advance"],["payWorkers","👥 Workers"]];
+  return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${items.map(function(i){return`<button class="btn btn-sm" style="background:${i[0]===cur?"#1a237e":"#e8eaf6"};color:${i[0]===cur?"#fff":"#1a237e"}" onclick="App.switchTab('${i[0]}')">${i[1]}</button>`;}).join("")}</div>`;
+}
+function payDeny(){return!isAdminU()?`<div class="card"><div class="card-body">🔒 Payroll sirf admin ke liye hai.</div></div>`:"";}
+function payTeamOpts(sel,withAll){
+  return(withAll?["All"]:[]).concat(PAY_TEAMS).map(function(t){return`<option value="${t}" ${sel===t?"selected":""}>${t==="All"?"Sab teams":t}</option>`;}).join("");
+}
+
+// ══════════ 1) DAILY ENTRY ══════════
+function renderPayEntryTab(){
+  if(!isAdminU())return payDeny();
+  const date=temp.pyrDate||(temp.pyrDate=payLocalDate());
+  const month=date.slice(0,7),day=String(Number(date.slice(8,10)));
+  const team=temp.pyrTeam||"All";
+  const ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||(r&&r.d&&r.d[day]);});
+  let rows="",last="";
+  ws.forEach(function(w,idx){
+    if(w.team!==last){last=w.team;rows+=`<tr style="background:#e8eaf6"><td colspan="9" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    const rec=payFindRec(w.id,month),e=(rec&&rec.d&&rec.d[day])||["",""];
+    const c=payCalc(w,month),noDed=(w.type==="attOnly"||w.type==="fixedHidden");
+    const bal=payAdvBal(w.id,null).bal;
+    rows+=`<tr><td>${idx+1}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td>
+      <td><input type="time" class="inp" id="pyi_${w.id}" value="${esc(e[0]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
+      <td><input type="time" class="inp" id="pyo_${w.id}" value="${esc(e[1]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
+      <td id="pyh_${w.id}" style="font-weight:700">${payEntryHrsHtml(e[0],e[1])}</td>
+      <td id="pym_${w.id}" style="font-size:12px;color:#555">${c.days} din / ${payHm(c.mins)} hrs</td>
+      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pya_${w.id}" min="0" value="${rec&&rec.adv?esc(rec.adv):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">${bal>0?`<div style="font-size:10px;color:#e65100">baaki ${payFmt(bal)}</div>`:""}`}</td>
+      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pyg_${w.id}" min="0" value="${rec&&rec.gate?esc(rec.gate):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">`}</td>
+      <td><button class="btn btn-sm btn-secondary" title="Is din ki entry hatao" onclick="App.payClearDay(${w.id})">✕</button></td></tr>`;
+  });
+  if(!ws.length)rows=`<tr><td colspan="9" style="text-align:center;color:#999;padding:20px">Koi worker nahi — pehle <b>👥 Workers</b> me jodo ya data file import karo.</td></tr>`;
+  const dobj=new Date(date+"T00:00:00");const dn=["Ravivar","Somvar","Mangalvar","Budhvar","Guruvar","Shukravar","Shanivar"][dobj.getDay()];
+  return`${paySubNav("payEntry")}<div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
+    <div class="filters" style="align-items:center">
+      <button class="btn btn-secondary" onclick="App.payShiftDate(-1)">◀ Pichli</button>
+      <input type="date" class="inp" id="pyrDateInp" value="${esc(date)}" style="max-width:170px" onchange="App.paySetDate(this.value)">
+      <button class="btn btn-secondary" onclick="App.payShiftDate(1)">Agli ▶</button>
+      <span style="font-weight:700;color:#1a237e">${dn}</span>
+      <select class="inp" onchange="App.paySetTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select>
+      <button class="btn btn-success" onclick="App.paySaveAll()">💾 Sab Save</button>
+    </div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
+  <div class="card"><div class="card-title">📅 Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body">${payGridHtml(month,team)}</div></div>`;
+}
+function payEntryHrsHtml(i,o){
+  if(!i&&!o)return`<span style="color:#aaa">A</span>`;
+  const m=payMins(i,o);
+  if(m==null)return`<span style="color:#c62828">⚠ ${i?"Out":"In"} nahi</span>`;
+  return`<span style="color:#2e7d32">${payHm(m)}</span>`;
+}
+function payGridHtml(month,team){
+  const n=payDaysIn(month),ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
+  let h=`<div style="overflow-x:auto;max-height:520px"><table class="tbl" style="font-size:11px"><thead><tr style="background:#37474f;color:#fff"><th style="position:sticky;left:0;background:#37474f;z-index:2">Naam</th>`;
+  for(let d=1;d<=n;d++){const ds=month+"-"+String(d).padStart(2,"0");h+=`<th style="cursor:pointer;min-width:42px" onclick="App.paySetDate('${ds}')">${d}</th>`;}
+  h+=`<th>Din</th><th>Hrs</th></tr></thead><tbody>`;
+  ws.forEach(function(w){
+    const r=payFindRec(w.id,month),c=payCalc(w,month);
+    h+=`<tr><td style="position:sticky;left:0;background:#fff;font-weight:700;white-space:nowrap">${esc(w.name)}</td>`;
+    for(let d=1;d<=n;d++){
+      const e=r&&r.d&&r.d[String(d)];
+      if(!e){h+=`<td style="color:#ccc;text-align:center">·</td>`;continue;}
+      const m=payMins(e[0],e[1]);
+      h+=m==null?`<td style="background:#ffebee;color:#c62828;text-align:center" title="Adhura: In ${esc(e[0])} Out ${esc(e[1])}">⚠</td>`:`<td style="text-align:center;background:#e8f5e9" title="${esc(e[0])}-${esc(e[1])}">${payHm(m)}</td>`;
+    }
+    h+=`<td style="font-weight:700">${c.days}</td><td style="font-weight:700">${payHm(c.mins)}</td></tr>`;
+  });
+  return h+`</tbody></table></div>`;
+}
+
+// ══════════ 2) PAYROLL + SLIP ══════════
+function payRowsHtml(month,team,edit){
+  const ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
+  let body="",last="",sr=0;
+  const G={days:0,mins:0,gross:0,adv:0,gate:0,net:0},T={};
+  function sub(t){
+    const x=T[t];if(!x)return"";
+    return`<tr style="background:#eceff1;font-weight:800"><td colspan="2" style="text-align:right">${esc(t)} TOTAL</td><td>${x.days}</td><td>${payHm(x.mins)}</td><td></td><td>${x.show?payFmt(x.gross):""}</td><td>${x.show?payFmt(x.adv):""}</td><td>${x.show?payFmt(x.gate):""}</td><td style="color:#1b5e20">${x.show?payFmt(x.net):""}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`;
+  }
+  ws.forEach(function(w){
+    if(w.team!==last){if(last)body+=sub(last);last=w.team;body+=`<tr style="background:#e8eaf6"><td colspan="${edit?12:11}" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    const c=payCalc(w,month);sr++;
+    const x=T[w.team]||(T[w.team]={days:0,mins:0,gross:0,adv:0,gate:0,net:0,show:false});
+    x.days+=c.days;x.mins+=c.mins;G.days+=c.days;G.mins+=c.mins;
+    if(c.show){x.show=true;x.gross+=c.gross;x.adv+=c.adv;x.gate+=c.gate;x.net+=c.net;G.gross+=c.gross;G.adv+=c.adv;G.gate+=c.gate;G.net+=c.net;}
+    const bal=payAdvBal(w.id,month).bal;
+    const noPay=!c.show;
+    const rateTxt=w.type==="hourly"?payFmt(w.rate).replace(".00",""):w.type==="fixed"?"Fixed":"—";
+    const advCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.adv||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'adv',this.value)">`:(c.adv?payFmt(c.adv):""));
+    const gateCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.gate||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'gate',this.value)">`:(c.gate?payFmt(c.gate):""));
+    const modeTxt=noPay?"":(w.mode==="bank"?`${esc(w.ac||"")}<div style="font-size:10px;color:#666">${esc(w.ifsc||"")} · ${esc(w.bank||"")}</div>`:`<b>CASH</b>`);
+    body+=`<tr><td>${sr}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td><td>${c.days}</td><td>${payHm(c.mins)}</td><td>${rateTxt}</td>
+      <td>${noPay?"—":payFmt(c.gross)}</td><td>${advCell}</td><td>${gateCell}</td>
+      <td style="font-weight:800;color:#1b5e20">${noPay?(w.type==="attOnly"?"":"—"):payFmt(c.net)}</td>
+      <td style="font-size:12px;${bal<0?"color:#c62828":bal>0?"color:#e65100":"color:#aaa"}">${noPay?"":(bal===0?"—":payFmt(bal))}</td><td style="font-size:12px">${modeTxt}</td>
+      ${edit?`<td>${noPay?"":`<button class="btn btn-sm btn-primary" onclick="App.paySlip(${w.id})">🖨️ Slip</button>`}</td>`:""}</tr>`;
+  });
+  if(last)body+=sub(last);
+  if(!ws.length)body=`<tr><td colspan="${edit?12:11}" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
+  const foot=ws.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td colspan="2" style="text-align:right">GRAND TOTAL</td><td>${G.days}</td><td>${payHm(G.mins)}</td><td></td><td>${payFmt(G.gross)}</td><td>${payFmt(G.adv)}</td><td>${payFmt(G.gate)}</td><td>${payFmt(G.net)}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`:"";
+  return{body:body,foot:foot,G:G};
+}
+function payTableHtml(month,team,edit){
+  const r=payRowsHtml(month,team,edit);
+  return`<div style="overflow-x:auto"><table class="tbl" id="payTable"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>Din</th><th>Hours</th><th>Rate (12 hrs)</th><th>Kamaayi</th><th>Advance kata</th><th>Gatepass</th><th>Net Payable</th><th>Adv. baaki</th><th>A/c / Mode</th>${edit?"<th></th>":""}</tr></thead><tbody>${r.body}${r.foot}</tbody></table></div>`;
+}
+function renderPayrollTab(){
+  if(!isAdminU())return payDeny();
+  const month=payCurMonth(),team=temp.pyrTeam||"All";
+  return`${paySubNav("payroll")}<div class="card"><div class="card-title">💰 Payroll — ${esc(payMonthName(month))}</div><div class="card-body">
+    <div class="filters" style="align-items:center">
+      <input type="month" class="inp" value="${esc(month)}" style="max-width:170px" onchange="App.paySetMonth(this.value)">
+      <select class="inp" onchange="App.paySetTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select>
+      <button class="btn btn-primary" onclick="App.paySlipsAll()">🖨️ Sab Slips</button>
+      <button class="btn btn-primary" style="background:#455a64" onclick="App.payPrintSheet()">🖨️ Payroll Sheet</button>
+      <button class="btn btn-success" onclick="App.payExportSheet()">📥 Excel</button>
+    </div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">Formula: mahine ke total hours (10 min round) × Rate ÷ 12. OT ka extra rate nahi. <b>Adv. baaki</b> lal ho to Advance tab me us advance ki entry nahi hai. Sirf-attendance / chhupe-rate wale worker ka amount yahan nahi dikhta.</div>
+    ${payTableHtml(month,team,true)}</div></div>`;
+}
+function paySlipHtml(w,month){
+  const c=payCalc(w,month);
+  const calc=w.type==="hourly"?`${c.dd} din ${c.dh} ghante ${c.dm} min × ${payFmt(w.rate).replace(".00","")} (12 hrs ka rate)`:"Fixed mahine ki payment";
+  const bank=w.mode==="bank"?`<tr><td>Bank A/c No.</td><td><b>${esc(w.ac||"")}</b></td></tr><tr><td>IFSC</td><td>${esc(w.ifsc||"")}</td></tr><tr><td>Bank</td><td>${esc(w.bank||"")}</td></tr>`:`<tr><td>Payment</td><td><b>CASH</b></td></tr>`;
+  return`<div class="slip"><div class="sh">Jimit Pet LLP — Payment Slip</div><div class="sm">${esc(payMonthName(month))}</div>
+    <table><tr><td>Naam</td><td><b>${esc(w.name)}</b></td></tr><tr><td>Team</td><td>${esc(w.team)}</td></tr>
+    <tr><td>Din aaya</td><td>${c.days} din</td></tr><tr><td>Total Hours</td><td>${payHm(c.mins)} hrs</td></tr>
+    <tr><td>Hisaab</td><td style="font-size:11px">${calc}</td></tr>
+    <tr><td>Kamaayi</td><td>${payFmt(c.gross)}</td></tr>${c.adv?`<tr><td>Advance kata</td><td>− ${payFmt(c.adv)}</td></tr>`:""}${c.gate?`<tr><td>Gatepass kata</td><td>− ${payFmt(c.gate)}</td></tr>`:""}
+    <tr class="net"><td>Net Payable</td><td>${payFmt(c.net)}</td></tr>${bank}</table>
+    <div class="sg">Receiver ka sign: ______________________</div></div>`;
+}
+function payPrintSlips(list,month){
+  if(!list.length){alert("Slip banane layak koi worker nahi mila");return;}
+  const w=window.open("","_blank","width=900,height=700");if(!w){alert("Popup blocked!");return;}
+  const css="@page{size:A4;margin:8mm}@media print{.np{display:none!important}body{margin:0}}body{font-family:Arial;padding:10px;background:#fff}.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.slip{border:1.5px solid #333;border-radius:6px;padding:8px 10px;page-break-inside:avoid;break-inside:avoid}.sh{text-align:center;font-weight:800;color:#1a237e;font-size:14px}.sm{text-align:center;font-size:12px;margin-bottom:4px;color:#555}table{width:100%;border-collapse:collapse}td{border-bottom:1px dotted #bbb;padding:2px 4px;font-size:12px}td:first-child{color:#555;width:38%}.net td{font-size:14px;font-weight:800;border-top:2px solid #333;background:#f1f8e9}.sg{margin-top:14px;font-size:11px;color:#444}.btn{margin:5px;padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px}";
+  w.document.write("<!DOCTYPE html><html><head><title>Payment Slips "+esc(month)+"</title><style>"+css+"</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button><button class=\"btn\" style=\"background:#555\" onclick=\"window.close()\">✕ Close</button></div><div class=\"grid\">"+list.map(function(x){return paySlipHtml(x,month);}).join("")+"</div><script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+  w.document.close();
+}
+
+// ══════════ 3) MONTHLY SUMMARY ══════════
+function paySummaryData(team){
+  return payMonths().map(function(m){
+    const o={m:m,persons:0,days:0,mins:0,gross:0,adv:0,gate:0,net:0,byTeam:{}};
+    payWorkersAll().forEach(function(w){
+      if(team!=="All"&&w.team!==team)return;
+      const c=payCalc(w,m);
+      if(c.days>0)o.persons++;
+      o.days+=c.days;o.mins+=c.mins;
+      if(c.show){o.gross+=c.gross;o.adv+=c.adv;o.gate+=c.gate;o.net+=c.net;o.byTeam[w.team]=(o.byTeam[w.team]||0)+c.net;}
+    });
+    return o;
+  });
+}
+function renderPaySummaryTab(){
+  if(!isAdminU())return payDeny();
+  const team=temp.pyrSumTeam||"All",data=paySummaryData(team);
+  const T={persons:0,days:0,mins:0,gross:0,adv:0,gate:0,net:0,Company:0,Nepal:0};
+  data.forEach(function(o){T.persons+=o.persons;T.days+=o.days;T.mins+=o.mins;T.gross+=o.gross;T.adv+=o.adv;T.gate+=o.gate;T.net+=o.net;T.Company+=o.byTeam.Company||0;T.Nepal+=o.byTeam.Nepal||0;});
+  const all=team==="All";
+  const rows=data.map(function(o){
+    return`<tr><td><b>${esc(payMonthName(o.m))}</b></td><td>${o.persons}</td><td>${o.days}</td><td>${payHm(o.mins)}</td>${all?`<td>${payFmt(o.byTeam.Company||0)}</td><td>${payFmt(o.byTeam.Nepal||0)}</td>`:""}<td>${payFmt(o.gross)}</td><td>${payFmt(o.adv)}</td><td>${payFmt(o.gate)}</td><td style="font-weight:800;color:#1b5e20">${payFmt(o.net)}</td><td><button class="btn btn-sm btn-secondary" onclick="App.payOpenMonth('${o.m}')">Dekho</button></td></tr>`;
+  }).join("")||`<tr><td colspan="11" style="text-align:center;color:#999;padding:20px">Abhi koi mahina nahi</td></tr>`;
+  const foot=data.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td>TOTAL</td><td>${T.persons}</td><td>${T.days}</td><td>${payHm(T.mins)}</td>${all?`<td>${payFmt(T.Company)}</td><td>${payFmt(T.Nepal)}</td>`:""}<td>${payFmt(T.gross)}</td><td>${payFmt(T.adv)}</td><td>${payFmt(T.gate)}</td><td>${payFmt(T.net)}</td><td></td></tr>`:"";
+  return`${paySubNav("paySummary")}<div class="card"><div class="card-title">📊 Monthly Summary (har mahine jud'ta jayega)</div><div class="card-body">
+    <div class="filters"><select class="inp" onchange="App.paySetSumTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select><button class="btn btn-success" onclick="App.payExportSummary()">📥 Excel</button><button class="btn btn-primary" onclick="App.payPrintSummary()">🖨️ Print</button></div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">“Persons” = us mahine me jitne log aaye. Din = sabke present din ka jod. Net = Kamaayi − Advance − Gatepass (sirf jinka amount dikhta hai).</div>
+    <div style="overflow-x:auto"><table class="tbl" id="paySumTable"><thead><tr style="background:#1a237e;color:#fff"><th>Mahina</th><th>Persons</th><th>Din</th><th>Hours</th>${all?"<th>Company Net</th><th>Nepal Net</th>":""}<th>Kamaayi</th><th>Advance</th><th>Gatepass</th><th>Net Payable</th><th></th></tr></thead><tbody>${rows}${foot}</tbody></table></div></div></div>`;
+}
+
+// ══════════ 4) DIWALI BONUS ══════════
+function payBonusData(from,to,pct){
+  const months=[];for(let m=from;m<=to&&months.length<36;m=payAddMonth(m,1))months.push(m);
+  const rows=[];
+  payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="fixed";}).forEach(function(w){
+    const per=months.map(function(m){const c=payCalc(w,m);return{days:c.days,amt:c.gross};});
+    const td=per.reduce(function(s,x){return s+x.days;},0),ta=per.reduce(function(s,x){return s+x.amt;},0);
+    if(td>0||ta>0)rows.push({w:w,per:per,td:td,ta:ta,bonus:ta*pct/100});
+  });
+  return{months:months,rows:rows};
+}
+function payBonusTableHtml(from,to,pct){
+  const d=payBonusData(from,to,pct);
+  let h=`<div style="overflow-x:auto"><table class="tbl" id="payBonusTable"><thead><tr style="background:#1a237e;color:#fff"><th rowspan="2">#</th><th rowspan="2">Naam</th><th rowspan="2">Team</th>${d.months.map(function(m){return`<th colspan="2" style="text-align:center">${esc(payMonthName(m).replace(" 20"," '"))}</th>`;}).join("")}<th colspan="2" style="text-align:center;background:#2e7d32">TOTAL</th><th rowspan="2" style="background:#e65100">Bonus ${pct}%</th></tr><tr style="background:#3949ab;color:#fff">${d.months.map(function(){return"<th>Din</th><th>Amount</th>";}).join("")}<th style="background:#388e3c">Din</th><th style="background:#388e3c">Amount</th></tr></thead><tbody>`;
+  const colT=d.months.map(function(){return{days:0,amt:0};});let TD=0,TA=0,TB=0;
+  d.rows.forEach(function(r,i){
+    h+=`<tr><td>${i+1}</td><td><b>${esc(r.w.name)}</b></td><td>${esc(r.w.team)}</td>`;
+    r.per.forEach(function(x,j){colT[j].days+=x.days;colT[j].amt+=x.amt;h+=x.days||x.amt?`<td>${x.days}</td><td>${payFmt(x.amt)}</td>`:`<td style="color:#ccc">·</td><td style="color:#ccc">·</td>`;});
+    TD+=r.td;TA+=r.ta;TB+=r.bonus;
+    h+=`<td style="font-weight:700">${r.td}</td><td style="font-weight:700">${payFmt(r.ta)}</td><td style="font-weight:800;color:#e65100">${payFmt(r.bonus)}</td></tr>`;
+  });
+  if(!d.rows.length)h+=`<tr><td colspan="${6+d.months.length*2}" style="text-align:center;color:#999;padding:20px">Is range me koi data nahi</td></tr>`;
+  else h+=`<tr style="background:#1a237e;color:#fff;font-weight:800"><td colspan="3" style="text-align:right">TOTAL</td>${colT.map(function(x){return`<td>${x.days}</td><td>${payFmt(x.amt)}</td>`;}).join("")}<td>${TD}</td><td>${payFmt(TA)}</td><td>${payFmt(TB)}</td></tr>`;
+  return h+`</tbody></table></div>`;
+}
+function renderPayBonusTab(){
+  if(!isAdminU())return payDeny();
+  const ms=payMonths(),cur=payLocalDate().slice(0,7);
+  const from=temp.pyrBFrom||ms[0]||cur,to=temp.pyrBTo||ms[ms.length-1]||cur;
+  const pct=temp.pyrBPct!=null?temp.pyrBPct:8.33;
+  return`${paySubNav("payBonus")}<div class="card"><div class="card-title">🎁 Diwali Bonus Summary</div><div class="card-body">
+    <div class="filters" style="align-items:center"><label class="lbl" style="margin:0">Se</label><input type="month" class="inp" id="pbFrom" value="${esc(from)}" style="max-width:160px" onchange="App.payBonusSet()"><label class="lbl" style="margin:0">Tak</label><input type="month" class="inp" id="pbTo" value="${esc(to)}" style="max-width:160px" onchange="App.payBonusSet()"><label class="lbl" style="margin:0">Bonus %</label><input type="number" step="0.01" class="inp" id="pbPct" value="${esc(pct)}" style="max-width:100px" onchange="App.payBonusSet()"><button class="btn btn-success" onclick="App.payExportBonus()">📥 Excel</button><button class="btn btn-primary" onclick="App.payPrintBonus()">🖨️ Print</button></div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">Har mahine me kitne din aaye aur kitna amount bana, aakhir me TOTAL aur Bonus = Total Amount (kamaayi, advance katne se pehle) × ${esc(pct)}%. Amount chhupe wale (Raju / Shukla) aur sirf-attendance team isme nahi aate.</div>
+    ${payBonusTableHtml(from,to,pct)}</div></div>`;
+}
+
+// ══════════ 5) WORKERS ══════════
+function renderPayWorkersTab(){
+  if(!isAdminU())return payDeny();
+  const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
+  const w=ed||{name:"",team:"Company",type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
+  const rows=payWorkersSorted("All").map(function(x,i){
+    const amt=x.type==="hourly"?payFmt(x.rate).replace(".00","")+" / 12 hrs":x.type==="fixed"?payFmt(x.fixed)+" / mahina":x.type==="fixedHidden"?"🔒 chhupa":"—";
+    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.team)}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?"❌":"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
+  }).join("")||`<tr><td colspan="8" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
+  return`${paySubNav("payWorkers")}<div class="card"><div class="card-title">${ed?"✏️ Worker Edit":"➕ Naya Worker"}</div><div class="card-body">
+    <div class="grid2"><div><label class="lbl">Naam *</label><input class="inp" id="pwName" value="${esc(w.name)}"></div>
+    <div><label class="lbl">Team</label><select class="inp" id="pwTeam">${payTeamOpts(w.team,false)}</select></div>
+    <div><label class="lbl">Type</label><select class="inp" id="pwType">${Object.keys(PAY_TYPES).map(function(k){return`<option value="${k}" ${w.type===k?"selected":""}>${PAY_TYPES[k]}</option>`;}).join("")}</select></div>
+    <div><label class="lbl">Rate (12 ghante ke din ka) — Hourly ke liye</label><input type="number" class="inp" id="pwRate" value="${esc(w.rate||"")}"></div>
+    <div><label class="lbl">Fixed amount (mahine ka) — sirf “Fixed (dikhega)” ke liye</label><input type="number" class="inp" id="pwFixed" value="${esc(w.fixed||"")}"></div>
+    <div><label class="lbl">Payment</label><select class="inp" id="pwMode"><option value="bank" ${w.mode==="bank"?"selected":""}>Bank</option><option value="cash" ${w.mode==="cash"?"selected":""}>Cash</option></select></div>
+    <div><label class="lbl">Bank A/c No.</label><input class="inp" id="pwAc" value="${esc(w.ac||"")}"></div>
+    <div><label class="lbl">IFSC</label><input class="inp" id="pwIfsc" value="${esc(w.ifsc||"")}"></div>
+    <div><label class="lbl">Bank ka naam</label><input class="inp" id="pwBank" value="${esc(w.bank||"")}"></div>
+    <div><label class="lbl">Active</label><select class="inp" id="pwActive"><option value="1" ${w.active!==false?"selected":""}>Haan (daily entry me dikhe)</option><option value="0" ${w.active===false?"selected":""}>Nahi (chhod diya)</option></select></div></div>
+    <div style="margin-top:10px"><button class="btn btn-success" onclick="App.paySaveWorker()">💾 ${ed?"Update":"Save"}</button>${ed?` <button class="btn btn-secondary" onclick="App.payCancelWorker()">Cancel</button>`:""}</div></div></div>
+  <div class="card"><div class="card-title">👥 Sab Workers (${payWorkersAll().length})</div><div class="card-body">
+    <div class="filters"><input type="file" id="payImportFile" accept=".json,application/json" style="display:none" onchange="App.payImportFile(event)"><button class="btn btn-primary" onclick="document.getElementById('payImportFile').click()">📥 Payroll Data File Import</button><button class="btn btn-success" onclick="App.payExportData()">📤 Payroll Backup (file)</button></div>
+    <div style="font-size:12px;color:#c62828;margin-bottom:8px">⚠️ Payroll data file me rate aur bank a/c hote hain — use GitHub par upload mat karna, sirf apne paas rakhna.</div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>Team</th><th>Type</th><th>Rate / Amount</th><th>A/c</th><th>Active</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+
+// ══════════ 6) ADVANCE ══════════
+function renderPayAdvanceTab(){
+  if(!isAdminU())return payDeny();
+  const ws=payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="fixed";});
+  const opts=ws.map(function(w){return`<option value="${w.id}">${esc(w.name)} (${esc(w.team)})</option>`;}).join("");
+  let tot={g:0,d:0,b:0};
+  const rows=ws.map(function(w){
+    const b=payAdvBal(w.id,null);if(!b.given&&!b.ded)return"";
+    tot.g+=b.given;tot.d+=b.ded;tot.b+=b.bal;
+    return`<tr><td><b>${esc(w.name)}</b></td><td>${esc(w.team)}</td><td>${payFmt(b.given)}</td><td>${payFmt(b.ded)}</td><td style="font-weight:800;color:${b.bal<0?"#c62828":b.bal>0?"#e65100":"#2e7d32"}">${payFmt(b.bal)}</td><td><button class="btn btn-sm btn-secondary" onclick="App.payAdvView(${w.id})">Ledger</button></td></tr>`;
+  }).join("");
+  let detail="";
+  if(temp.pyrAdvView){
+    const w=payWorkerById(temp.pyrAdvView);
+    if(w){
+      const given=payList("payAdv").filter(function(a){return a.wid===w.id;}).sort(function(a,b){return String(a.date).localeCompare(String(b.date));});
+      const ded=payList("payAtt").filter(function(r){return r.wid===w.id&&payNum(r.adv)>0;}).sort(function(a,b){return a.month.localeCompare(b.month);});
+      detail=`<div class="card"><div class="card-title">📒 ${esc(w.name)} — Advance Ledger</div><div class="card-body"><div class="grid2"><div><b>Advance diya</b><table class="tbl"><thead><tr><th>Date</th><th>Amount</th><th>Note</th><th></th></tr></thead><tbody>${given.map(function(a){return`<tr><td>${esc(fmtDate(a.date))}</td><td>${payFmt(a.amount)}</td><td style="font-size:12px">${esc(a.note||"")}</td><td><button class="btn btn-sm btn-danger" onclick="App.payDelAdv(${a.id})">🗑️</button></td></tr>`;}).join("")||`<tr><td colspan="4" style="color:#999">Koi entry nahi</td></tr>`}</tbody></table></div>
+        <div><b>Mahine-wise kata</b><table class="tbl"><thead><tr><th>Mahina</th><th>Kata</th></tr></thead><tbody>${ded.map(function(r){return`<tr><td>${esc(payMonthName(r.month))}</td><td>${payFmt(r.adv)}</td></tr>`;}).join("")||`<tr><td colspan="2" style="color:#999">Abhi kuch nahi kata</td></tr>`}</tbody></table></div></div></div></div>`;
+    }
+  }
+  return`${paySubNav("payAdvance")}<div class="card"><div class="card-title">💸 Advance Diya (naya)</div><div class="card-body">
+    <div class="grid2"><div><label class="lbl">Worker *</label><select class="inp" id="paWorker"><option value="">-- chuno --</option>${opts}</select></div>
+    <div><label class="lbl">Date</label><input type="date" class="inp" id="paDate" value="${payLocalDate()}"></div>
+    <div><label class="lbl">Amount *</label><input type="number" class="inp" id="paAmt" min="0"></div>
+    <div><label class="lbl">Note</label><input class="inp" id="paNote" placeholder="e.g. 50000 diya, 5000/mahina katna hai"></div></div>
+    <div style="margin-top:10px"><button class="btn btn-success" onclick="App.paySaveAdv()">💾 Advance Save</button></div>
+    <div style="font-size:12px;color:#555;margin-top:8px">Kitna kaatna hai wo <b>Daily Entry</b> ya <b>Payroll</b> ke “Advance kata” column me us mahine bharo (5000 ya kam/jyada) — jo bachega wo aage ke mahine me apne aap baaki dikhega.</div></div></div>
+  <div class="card"><div class="card-title">📊 Advance Baaki — sab workers</div><div class="card-body"><div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>Naam</th><th>Team</th><th>Total diya</th><th>Total kata</th><th>Baaki</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="6" style="text-align:center;color:#999;padding:20px">Abhi koi advance nahi</td></tr>`}${rows?`<tr style="background:#eceff1;font-weight:800"><td colspan="2" style="text-align:right">TOTAL</td><td>${payFmt(tot.g)}</td><td>${payFmt(tot.d)}</td><td>${payFmt(tot.b)}</td><td></td></tr>`:""}</tbody></table></div></div></div>${detail}`;
+}
+
+// ══════════ APP METHODS ══════════
+const PayrollApp={
+  paySetDate(v){if(!isAdminU()||!v)return;temp.pyrDate=v;renderTabContent();},
+  payShiftDate(n){if(!isAdminU())return;const d=new Date((temp.pyrDate||payLocalDate())+"T00:00:00");d.setDate(d.getDate()+n);temp.pyrDate=payLocalDate(d);renderTabContent();},
+  paySetTeam(v){temp.pyrTeam=v;renderTabContent();},
+  paySetSumTeam(v){temp.pyrSumTeam=v;renderTabContent();},
+  paySetMonth(v){if(!v)return;temp.pyrMonth=v;renderTabContent();},
+  payOpenMonth(m){temp.pyrMonth=m;App.switchTab("payroll");},
+  payLiveRefresh(wid){
+    const date=temp.pyrDate,month=date.slice(0,7);
+    const w=payWorkerById(wid);if(!w)return;
+    const i=document.getElementById("pyi_"+wid),o=document.getElementById("pyo_"+wid);
+    const h=document.getElementById("pyh_"+wid);if(h&&i&&o)h.innerHTML=payEntryHrsHtml(i.value,o.value);
+    const m=document.getElementById("pym_"+wid);if(m){const c=payCalc(w,month);m.textContent=c.days+" din / "+payHm(c.mins)+" hrs";}
+  },
+  payRowSave(wid){
+    if(!isAdminU())return;
+    const date=temp.pyrDate||payLocalDate(),month=date.slice(0,7),day=String(Number(date.slice(8,10)));
+    const w=payWorkerById(wid);if(!w)return;
+    const iEl=document.getElementById("pyi_"+wid),oEl=document.getElementById("pyo_"+wid);
+    const aEl=document.getElementById("pya_"+wid),gEl=document.getElementById("pyg_"+wid);
+    let rec=payFindRec(wid,month);
+    const inV=iEl?iEl.value:"",outV=oEl?oEl.value:"";
+    const advV=aEl?payNum(aEl.value):(rec?payNum(rec.adv):0),gateV=gEl?payNum(gEl.value):(rec?payNum(rec.gate):0);
+    if(!rec&&!inV&&!outV&&!advV&&!gateV)return;
+    if(!rec){rec={id:payUid(),wid:wid,month:month,d:{},adv:0,gate:0};payList("payAtt").push(rec);}
+    rec.d=rec.d||{};
+    if(inV||outV)rec.d[day]=[inV,outV];else delete rec.d[day];
+    rec.adv=advV;rec.gate=gateV;
+    state.payAtt=payList("payAtt").slice();
+    persist("pay_att",state.payAtt);
+    App.payLiveRefresh(wid);
+  },
+  paySaveAll(){
+    if(!isAdminU())return;
+    const ids=[];document.querySelectorAll("[id^='pyi_']").forEach(function(el){ids.push(Number(el.id.slice(4)));});
+    ids.forEach(function(id){App.payRowSave(id);});
+    try{showSyncPill("ok","✅ Save ho gaya",2500);}catch(e){}
+  },
+  payClearDay(wid){
+    if(!isAdminU())return;
+    const i=document.getElementById("pyi_"+wid),o=document.getElementById("pyo_"+wid);
+    if(i)i.value="";if(o)o.value="";App.payRowSave(wid);
+  },
+  payEditDed(wid,field,val){
+    if(!isAdminU())return;
+    const month=payCurMonth();let rec=payFindRec(wid,month);
+    if(!rec){rec={id:payUid(),wid:wid,month:month,d:{},adv:0,gate:0};payList("payAtt").push(rec);}
+    rec[field]=payNum(val);
+    state.payAtt=payList("payAtt").slice();persist("pay_att",state.payAtt);renderTabContent();
+  },
+  paySlip(wid){const w=payWorkerById(wid);if(!w)return;payPrintSlips([w],payCurMonth());},
+  paySlipsAll(){
+    const month=payCurMonth(),team=temp.pyrTeam||"All";
+    const list=payWorkersSorted(team).filter(function(w){const c=payCalc(w,month);return c.show&&(c.days>0||c.gross>0);});
+    payPrintSlips(list,month);
+  },
+  payPrintSheet(){
+    const month=payCurMonth(),team=temp.pyrTeam||"All";
+    const w=window.open("","_blank","width=1100,height=750");if(!w){alert("Popup blocked!");return;}
+    w.document.write("<!DOCTYPE html><html><head><title>Payroll "+esc(month)+"</title><style>@page{size:A4 landscape;margin:8mm}@media print{.np{display:none!important}body{margin:0}}body{font-family:Arial;padding:14px;background:#fff}h2{text-align:center;color:#1a237e;margin:0 0 4px}.sub{text-align:center;font-size:13px;color:#555;margin-bottom:10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:4px 6px;font-size:11px;text-align:left}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{margin:5px;padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button><button class=\"btn\" style=\"background:#555\" onclick=\"window.close()\">✕ Close</button></div><h2>Jimit Pet LLP — Payroll</h2><div class=\"sub\">"+esc(payMonthName(month))+" · "+(team==="All"?"Sab teams":esc(team))+"</div>"+payTableHtml(month,team,false)+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+    w.document.close();
+  },
+  payExportSheet(){
+    const month=payCurMonth(),team=temp.pyrTeam||"All";
+    const rows=[];
+    payWorkersSorted(team).forEach(function(w){
+      const r=payFindRec(w.id,month);if(w.active===false&&!r)return;
+      const c=payCalc(w,month);
+      rows.push([w.team,w.name,c.days,payHm(c.mins),w.type==="hourly"?w.rate:"",c.show?Math.round(c.gross*100)/100:"",c.show?c.adv:"",c.show?c.gate:"",c.show?Math.round(c.net*100)/100:"",c.show&&w.mode==="bank"?w.ac:(c.show?"CASH":""),c.show&&w.mode==="bank"?w.ifsc:"",c.show&&w.mode==="bank"?w.bank:""]);
+    });
+    exportCSV(["Team","Naam","Din","Hours","Rate (12 hrs)","Kamaayi","Advance kata","Gatepass","Net Payable","A/c No","IFSC","Bank"],rows,"payroll_"+month+".xlsx");
+  },
+  payExportSummary(){
+    const team=temp.pyrSumTeam||"All";
+    exportCSV(["Mahina","Persons","Din","Hours","Kamaayi","Advance","Gatepass","Net Payable"],paySummaryData(team).map(function(o){return[payMonthName(o.m),o.persons,o.days,payHm(o.mins),Math.round(o.gross*100)/100,o.adv,o.gate,Math.round(o.net*100)/100];}),"payroll_summary.xlsx");
+  },
+  payPrintSummary(){
+    const t=document.getElementById("paySumTable");if(!t)return;
+    const w=window.open("","_blank","width=1000,height=700");if(!w){alert("Popup blocked!");return;}
+    w.document.write("<!DOCTYPE html><html><head><title>Payroll Summary</title><style>@media print{.np{display:none!important}}body{font-family:Arial;padding:16px}h2{text-align:center;color:#1a237e}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:6px 8px;font-size:12px}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button></div><h2>Jimit Pet LLP — Payroll Monthly Summary</h2>"+t.outerHTML.replace(/<button[^>]*>.*?<\/button>/g,"")+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+    w.document.close();
+  },
+  payBonusSet(){
+    temp.pyrBFrom=(document.getElementById("pbFrom")||{}).value||null;
+    temp.pyrBTo=(document.getElementById("pbTo")||{}).value||null;
+    const p=parseFloat((document.getElementById("pbPct")||{}).value);temp.pyrBPct=isFinite(p)?p:8.33;
+    renderTabContent();
+  },
+  payBonusRange(){
+    const ms=payMonths(),cur=payLocalDate().slice(0,7);
+    return{from:temp.pyrBFrom||ms[0]||cur,to:temp.pyrBTo||ms[ms.length-1]||cur,pct:temp.pyrBPct!=null?temp.pyrBPct:8.33};
+  },
+  payExportBonus(){
+    const r=App.payBonusRange(),d=payBonusData(r.from,r.to,r.pct);
+    const head=["Naam","Team"];d.months.forEach(function(m){head.push(payMonthName(m)+" Din");head.push(payMonthName(m)+" Amount");});head.push("Total Din","Total Amount","Bonus "+r.pct+"%");
+    const rows=d.rows.map(function(x){const row=[x.w.name,x.w.team];x.per.forEach(function(p){row.push(p.days);row.push(Math.round(p.amt*100)/100);});row.push(x.td,Math.round(x.ta*100)/100,Math.round(x.bonus*100)/100);return row;});
+    const tot=["TOTAL",""];d.months.forEach(function(m,j){tot.push(d.rows.reduce(function(s,x){return s+x.per[j].days;},0));tot.push(Math.round(d.rows.reduce(function(s,x){return s+x.per[j].amt;},0)*100)/100);});
+    tot.push(d.rows.reduce(function(s,x){return s+x.td;},0),Math.round(d.rows.reduce(function(s,x){return s+x.ta;},0)*100)/100,Math.round(d.rows.reduce(function(s,x){return s+x.bonus;},0)*100)/100);rows.push(tot);
+    exportCSV(head,rows,"diwali_bonus_summary.xlsx");
+  },
+  payPrintBonus(){
+    const r=App.payBonusRange();
+    const w=window.open("","_blank","width=1100,height=750");if(!w){alert("Popup blocked!");return;}
+    w.document.write("<!DOCTYPE html><html><head><title>Diwali Bonus Summary</title><style>@page{size:A4 landscape;margin:8mm}@media print{.np{display:none!important}}body{font-family:Arial;padding:14px}h2{text-align:center;color:#1a237e;margin:0 0 4px}.sub{text-align:center;font-size:13px;color:#555;margin-bottom:8px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:3px 5px;font-size:10px}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button></div><h2>Jimit Pet LLP — Diwali Bonus Summary</h2><div class=\"sub\">"+esc(payMonthName(r.from))+" se "+esc(payMonthName(r.to))+" · Bonus "+esc(r.pct)+"%</div>"+payBonusTableHtml(r.from,r.to,r.pct)+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+    w.document.close();
+  },
+  // ── workers ──
+  paySaveWorker(){
+    if(!isAdminU())return;
+    const g=function(id){return(document.getElementById(id)||{value:""}).value;};
+    const name=g("pwName").trim().replace(/\s+/g," ");if(!name){alert("Naam likho");return;}
+    const team=g("pwTeam"),type=g("pwType");
+    const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
+    if(payWorkersAll().some(function(x){return x.name.toLowerCase()===name.toLowerCase()&&x.team===team&&(!ed||x.id!==ed.id);})){alert("⚠️ Is team me ye naam pehle se hai.");return;}
+    if(type==="hourly"&&!(payNum(g("pwRate"))>0)&&!confirm("Rate khali/0 hai — to is worker ki kamaayi 0 aayegi. Phir bhi save karun?"))return;
+    const o={id:ed?ed.id:payUid(),name:name,team:team,type:type,rate:type==="hourly"?payNum(g("pwRate")):"",fixed:type==="fixed"?payNum(g("pwFixed")):"",mode:g("pwMode"),ac:g("pwAc").trim(),ifsc:g("pwIfsc").trim().toUpperCase(),bank:g("pwBank").trim(),active:g("pwActive")!=="0"};
+    if(ed)state.payWorkers=payWorkersAll().map(function(x){return x.id===o.id?o:x;});else payWorkersAll().push(o);
+    temp.pyrEditWid=null;persist("pay_workers",state.payWorkers);renderTabContent();
+  },
+  payEditWorker(id){temp.pyrEditWid=id;renderTabContent();window.scrollTo(0,0);},
+  payCancelWorker(){temp.pyrEditWid=null;renderTabContent();},
+  payDeleteWorker(id){
+    if(!isAdminU())return;
+    const w=payWorkerById(id);if(!w)return;
+    const has=payList("payAtt").some(function(r){return r.wid===id&&(Object.keys(r.d||{}).length||r.adv||r.gate);})||payList("payAdv").some(function(a){return a.wid===id;});
+    if(has){alert("⚠️ "+w.name+" ka attendance / advance data hai, isliye delete nahi hoga.\n\nEdit karke Active = Nahi kar do (data bana rahega).");return;}
+    if(!confirm(w.name+" ko delete karna hai?"))return;
+    state.payWorkers=payWorkersAll().filter(function(x){return x.id!==id;});
+    state.payAtt=payList("payAtt").filter(function(r){return r.wid!==id;});
+    persist("pay_workers",state.payWorkers);persist("pay_att",state.payAtt);renderTabContent();
+  },
+  // ── advance ──
+  paySaveAdv(){
+    if(!isAdminU())return;
+    const wid=Number((document.getElementById("paWorker")||{}).value),amt=payNum((document.getElementById("paAmt")||{}).value),date=(document.getElementById("paDate")||{}).value;
+    if(!wid||!payWorkerById(wid)){alert("Worker chuno");return;}
+    if(!(amt>0)){alert("Amount likho");return;}
+    payList("payAdv").push({id:payUid(),wid:wid,date:date||payLocalDate(),amount:amt,note:((document.getElementById("paNote")||{}).value||"").trim()});
+    persist("pay_adv",state.payAdv);temp.pyrAdvView=wid;renderTabContent();
+  },
+  payAdvView(id){temp.pyrAdvView=id;renderTabContent();},
+  payDelAdv(id){
+    if(!isAdminU()||!confirm("Ye advance entry delete karni hai?"))return;
+    state.payAdv=payList("payAdv").filter(function(a){return a.id!==id;});persist("pay_adv",state.payAdv);renderTabContent();
+  },
+  // ── import / export ──
+  payExportData(){
+    if(!isAdminU())return;
+    const key=function(w){return w.team+"|"+w.name;};
+    const data={app:"JimitPetLLP-payroll-seed",workers:payWorkersAll().map(function(w){return Object.assign({k:key(w)},w,{id:undefined});}),att:payList("payAtt").map(function(r){const w=payWorkerById(r.wid);return{k:w?key(w):"?",month:r.month,d:r.d,adv:r.adv,gate:r.gate};}),adv:payList("payAdv").map(function(a){const w=payWorkerById(a.wid);return{k:w?key(w):"?",date:a.date,amount:a.amount,note:a.note};})};
+    const a=Object.assign(document.createElement("a"),{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:"application/json"})),download:"payroll_backup_"+payLocalDate()+".json"});
+    document.body.appendChild(a);a.click();a.remove();
+  },
+  payImportFile(evt){
+    if(!isAdminU())return;
+    const f=evt.target.files&&evt.target.files[0];if(!f)return;
+    const rd=new FileReader();
+    rd.onload=function(){
+      try{
+        const s=JSON.parse(rd.result);
+        if(!s||s.app!=="JimitPetLLP-payroll-seed"||!Array.isArray(s.workers)||!Array.isArray(s.att))throw new Error("Ye payroll data file nahi hai");
+        const nw=s.workers.filter(function(sw){return!payWorkersAll().some(function(x){return x.team===sw.team&&x.name===sw.name;});}).length;
+        let over=0;
+        s.att.forEach(function(a){const w=payWorkersAll().find(function(x){const sw=s.workers.find(function(q){return q.k===a.k;});return sw&&x.team===sw.team&&x.name===sw.name;});if(w&&payFindRec(w.id,a.month))over++;});
+        if(!confirm("Import: "+s.workers.length+" worker ("+nw+" naye), "+s.att.length+" attendance records"+(over?" — "+over+" records pehle se hain, wo OVERWRITE honge":"")+".\n\nAage badhna hai?")){evt.target.value="";return;}
+        const idOf={};
+        s.workers.forEach(function(sw){
+          let w=payWorkersAll().find(function(x){return x.team===sw.team&&x.name===sw.name;});
+          if(!w){w=Object.assign({},sw,{id:payUid()});delete w.k;payWorkersAll().push(w);}
+          idOf[sw.k]=w.id;
+        });
+        s.att.forEach(function(a){
+          const wid=idOf[a.k];if(!wid)return;
+          let rec=payFindRec(wid,a.month);
+          if(!rec){rec={id:payUid(),wid:wid,month:a.month,d:{},adv:0,gate:0};payList("payAtt").push(rec);}
+          rec.d=a.d||{};rec.adv=payNum(a.adv);rec.gate=payNum(a.gate);
+        });
+        (s.adv||[]).forEach(function(a){
+          const wid=idOf[a.k];if(!wid)return;
+          if(payList("payAdv").some(function(x){return x.wid===wid&&x.date===a.date&&payNum(x.amount)===payNum(a.amount)&&x.note===a.note;}))return;
+          payList("payAdv").push({id:payUid(),wid:wid,date:a.date,amount:payNum(a.amount),note:a.note||""});
+        });
+        persist("pay_workers",state.payWorkers);persist("pay_att",state.payAtt);persist("pay_adv",state.payAdv);
+        evt.target.value="";
+        temp.pyrMonth=null;renderTabContent();
+        try{showSyncPill("ok","✅ Payroll data import ho gaya",3500);}catch(e){}
+      }catch(e){alert("Import fail: "+(e&&e.message?e.message:e));evt.target.value="";}
+    };
+    rd.readAsText(f);
+  }
+};
+
 const App=Object.assign({},PackingApp,PendingStockApp,StockSummaryApp,DispatchApp,DispatchRegisterApp,
   POApp,PendingOrderApp,OrderVsAvailableApp,ItemMasterApp,MtItemModalApp,MTPoApp,MTDispatchApp,MTPendingApp,MTPackingApp,MtVehReqApp,PlannerApp,ImportApp,StoreApp,StoreItemApp,InventoryStockApp,MtPlannerApp,RecycleBinApp,LotReportApp,
-  UserManagementApp,AuthApp,MouldApp,DailyReportApp,UserMenuApp,MtWhyApp,CloudApp,MainDeviceApp,CategoryApp,CloudFilesApp);
+  UserManagementApp,AuthApp,MouldApp,DailyReportApp,UserMenuApp,MtWhyApp,CloudApp,MainDeviceApp,CategoryApp,CloudFilesApp,PayrollApp);
 // ── PROGRAM STOCK CHECK (General Planner programs vs Inventory Stock) ──
 function getProgramStockCheck(p){
   const wastage=(p.result&&p.result.wastage)||{};
@@ -9772,7 +10289,7 @@ window.App=App; window.AC=AC;
   try{sessionStorage.setItem("jpl_fy",FY.label);}catch(e){}
   const map={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",
     purchaseOrders:"pos",mtPos:"mt_pos",mtDispatches:"mt_dispatches",batchOptions:"batch_options",
-    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
+    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",payWorkers:"pay_workers",payAtt:"pay_att",payAdv:"pay_adv",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
   for(const [sk,dbk] of Object.entries(map)){ const d=await DB.get(dbk); if(d)state[sk]=d; }
   await migratePlaintextPasswords();
   backfillDispatchBatches();
