@@ -1886,7 +1886,7 @@ function shellHtml(){
     {key:"mtSalesDashboard",label:"📊 MT Sales Dashboard",perm:"mtSalesDashboard"},
     {key:"store",label:"🏬 Store",perm:"store"},
     {key:"inventoryStock",label:"📦 Inventory Stock",perm:"inventoryStock"},{key:"canMake",label:"✅ Can Make Report",perm:"canMake"},{key:"accParty",label:"👥 Party Master",perm:"accounts"},{key:"accBills",label:"🧾 Bills (Sale / Purchase)",perm:"accounts"},{key:"accPay",label:"💵 Receipt / Payment",perm:"accounts"},{key:"accRates",label:"🏷️ Item Rates",perm:"accounts"},{key:"accOut",label:"📊 Accounts (Ledger / Ageing)",perm:"accounts"},{key:"invoice",label:"🧾 Invoice",perm:"invoice"},{key:"creditNote",label:"↩️ Credit Note",perm:"invoice"},{key:"debitNote",label:"📑 Debit Note",perm:"invoice"},{key:"productionReport",label:"📊 Production Report",perm:"productionReport"},{key:"minStock",label:"🛒 Min Stock & Purchase",perm:"minStock"},{key:"mtReport",label:"📈 MT Delivery Report",perm:"mtReport"},{key:"programStock",label:"✅ Program Stock Check",perm:"programStock"},
-    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payEntry",label:"📝 Daily Entry",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"}]:[])
+    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payEntry",label:"📝 Daily Entry",perm:"userManagement"},{key:"paySumDaily",label:"📅 Daily Summary",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"}]:[])
   ].filter(t=>t.perm==="accounts"?canAcc():can(t.perm));
   // ── TAB GROUPS (sirf navigation grouping; tabs ka kaam same hai) ──
   const TAB_GROUPS=[
@@ -1896,7 +1896,7 @@ function shellHtml(){
     {k:"mtGrp",label:"🏪 MT",keys:["mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","mtPlanner","mtSalesDashboard","mtReport"]},
     {k:"storeGrp",label:"🏬 STORE/REPORTS",keys:["store","inventoryStock","canMake","productionReport","minStock","programStock"]},
     {k:"accGrp",label:"💰 ACCOUNTS",keys:["accParty","accBills","accPay","accRates","accOut"]},
-    {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","payroll","paySummary","payBonus","payAdvance","payWorkers"]},
+    {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","paySumDaily","payroll","paySummary","payBonus","payAdvance","payWorkers"]},
     {k:"adminGrp",label:"🛠️ UTILITY",keys:["userManagement","recycleBin","yearEnd","auditLog","periodReport"]}
   ];
   window.__tabGroups={};
@@ -1942,7 +1942,7 @@ function renderTabContent(){
   const fns={packing:renderPackingTab,pendingStock:renderPendingStockTab,stockSummary:renderStockSummaryTab,
     dispatch:renderDispatchTab,dispatchRegister:renderDispatchRegisterTab,gatePass:renderGatePassTab,po:renderPOTab,
     pendingOrder:renderPendingOrderTab,orderVsAvailable:renderOrderVsAvailableTab,mtPo:renderMTPoTab,mtDispatch:renderMTDispatchTab,
-    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab};
+    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab};
   el.innerHTML=(fns[state.activeTab]||(() =>""))();
   ownerSanitize();
   const mr=document.getElementById("modalRoot");if(mr)mr.innerHTML=renderItemMasterModal()+renderMtItemModal();
@@ -6854,8 +6854,10 @@ const CloudFilesApp={
 // Data: payWorkers (worker master), payAtt (worker x month: roz ka In/Out + is mahine ka advance/gatepass kata), payAdv (advance diya ka ledger)
 // Payment formula (Excel jaisa): mahine ke total minute -> 10 min me round -> Rate x minute / 720  (rate = 12 ghante ke din ka). OT ka extra rate nahi.
 const PAY_TEAMS=["Company","Nepal","Shivvan"];
-const PAY_TYPES={hourly:"Hourly — rate 12 ghante ke din ka",fixed:"Fixed amount (dikhega)",fixedHidden:"Fixed (amount nahi dikhega)",attOnly:"Sirf Attendance (payment nahi)"};
-const PAY_TAB_KEYS=["payEntry","payroll","paySummary","payBonus","payWorkers","payAdvance"];
+const PAY_TYPES={hourly:"Hourly — rate 12 ghante ke din ka",perDay:"Per day fix — kitne bhi ghante, din ka fix rate",fixed:"Fixed amount (dikhega)",fixedHidden:"Fixed (amount nahi dikhega)",attOnly:"Sirf Attendance (payment nahi)"};
+const PAY_TAB_KEYS=["payEntry","paySumDaily","payroll","paySummary","payBonus","payWorkers","payAdvance"];
+const PAY_FILL_IN="08:00",PAY_FILL_OUT="20:00";
+const PAY_SUM_COLS=[["Nepal","NEPAL TEAM"],["Company","COMPANY"],["Shivvan","SHIVBHAN TEAM"]];
 const PAY_MONTHS_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
 
 function payNum(x){const n=Number(x);return isFinite(n)?n:0;}
@@ -6880,24 +6882,42 @@ function payMonthActive(month){return payList("payAtt").some(function(r){return 
 function payMonths(){return Array.from(new Set(payList("payAtt").map(function(r){return r.month;}))).sort();}
 function payCurMonth(){return temp.pyrMonth||(payMonths().slice(-1)[0])||payLocalDate().slice(0,7);}
 function payTeamOrder(t){const i=PAY_TEAMS.indexOf(t);return i<0?99:i;}
+function payNameKey(n){return String(n||"").trim().toLowerCase();}
+// Company ki do list: (1) pehli list A–Z, (2) doosri list A–Z. Pehli baar: purane order me jahan pehla akshar wapas peeche (jaise Y ke baad A) jaaye wahan se doosri list; uske baad ke naye naam pehli list me.
+function payEnsureGroups(){
+  const comp=payWorkersAll().filter(function(w){return w.team==="Company";});
+  if(!comp.length||comp.some(function(w){return w.grp;}))return;
+  let desc=0,prev="";
+  comp.forEach(function(w){const k=payNameKey(w.name).charAt(0);if(prev&&k<prev)desc++;prev=k;w.grp=desc===1?2:1;});
+  try{persist("pay_workers",state.payWorkers);}catch(e){}
+}
 function payWorkersSorted(team){
+  payEnsureGroups();
   return payWorkersAll().map(function(w,i){return{w:w,i:i};}).filter(function(x){return!team||team==="All"||x.w.team===team;})
-    .sort(function(a,b){return payTeamOrder(a.w.team)-payTeamOrder(b.w.team)||a.i-b.i;}).map(function(x){return x.w;});
+    .sort(function(a,b){
+      const t=payTeamOrder(a.w.team)-payTeamOrder(b.w.team);if(t)return t;
+      if(a.w.team==="Company"){
+        const g=(a.w.grp||1)-(b.w.grp||1);if(g)return g;
+        const c=payNameKey(a.w.name).localeCompare(payNameKey(b.w.name),"en");if(c)return c;
+      }
+      return a.i-b.i;
+    }).map(function(x){return x.w;});
 }
 // ── ek worker ka ek mahine ka hisaab ──
 function payCalc(w,month){
   const rec=payFindRec(w.id,month);
-  let mins=0,days=0;
-  if(rec&&rec.d)for(const k in rec.d){const e=rec.d[k];const m=payMins(e&&e[0],e&&e[1]);if(m!=null){mins+=m;days++;}}
+  let mins=0,days=0,pd=0;
+  if(rec&&rec.d)for(const k in rec.d){const e=rec.d[k];const m=payMins(e&&e[0],e&&e[1]);if(m!=null){mins+=m;days++;if(m>0)pd++;}}
   const rm=Math.round(mins/10+1e-9)*10;
   const adv=rec?payNum(rec.adv):0,gate=rec?payNum(rec.gate):0;
   let gross=0,show=true;
   if(w.type==="hourly")gross=payNum(w.rate)*rm/720;
+  else if(w.type==="perDay")gross=payNum(w.rate)*pd;
   else if(w.type==="fixed")gross=payMonthActive(month)?payNum(w.fixed):0;
   else show=false;
   const net=show?gross-adv-gate:0;
   const H=Math.floor(rm/60),M=rm%60;
-  return{rec:rec,days:days,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
+  return{rec:rec,days:days,pd:pd,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
 }
 // advance ledger: month tak (us mahine ka kata shamil) kitna diya, kitna kata, kitna baaki
 function payAdvBal(wid,month){
@@ -6908,7 +6928,7 @@ function payAdvBal(wid,month){
   return{given:given,ded:ded,bal:given-ded};
 }
 function paySubNav(cur){
-  const items=[["payEntry","📝 Daily Entry"],["payroll","💰 Payroll & Slip"],["paySummary","📊 Monthly Summary"],["payBonus","🎁 Diwali Bonus"],["payAdvance","💸 Advance"],["payWorkers","👥 Workers"]];
+  const items=[["payEntry","📝 Daily Entry"],["paySumDaily","📅 Daily Summary"],["payroll","💰 Payroll & Slip"],["paySummary","📊 Monthly Summary"],["payBonus","🎁 Diwali Bonus"],["payAdvance","💸 Advance"],["payWorkers","👥 Workers"]];
   return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${items.map(function(i){return`<button class="btn btn-sm" style="background:${i[0]===cur?"#1a237e":"#e8eaf6"};color:${i[0]===cur?"#fff":"#1a237e"}" onclick="App.switchTab('${i[0]}')">${i[1]}</button>`;}).join("")}</div>`;
 }
 function payDeny(){return!isAdminU()?`<div class="card"><div class="card-body">🔒 Payroll sirf admin ke liye hai.</div></div>`:"";}
@@ -6923,13 +6943,15 @@ function renderPayEntryTab(){
   const month=date.slice(0,7),day=String(Number(date.slice(8,10)));
   const team=temp.pyrTeam||"All";
   const ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||(r&&r.d&&r.d[day]);});
-  let rows="",last="";
+  let rows="",last="",lastG=1;
   ws.forEach(function(w,idx){
-    if(w.team!==last){last=w.team;rows+=`<tr style="background:#e8eaf6"><td colspan="9" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    const g=w.grp||1;
+    if(w.team!==last){last=w.team;lastG=g;rows+=`<tr style="background:#e8eaf6"><td colspan="10" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    else if(g!==lastG){lastG=g;rows+=`<tr><td colspan="10" style="padding:0;height:9px;background:#e0e0e0"></td></tr>`;}
     const rec=payFindRec(w.id,month),e=(rec&&rec.d&&rec.d[day])||["",""];
     const c=payCalc(w,month),noDed=(w.type==="attOnly"||w.type==="fixedHidden");
     const bal=payAdvBal(w.id,null).bal;
-    rows+=`<tr><td>${idx+1}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td>
+    rows+=`<tr><td><input type="checkbox" id="pyc_${w.id}" style="width:20px;height:20px;cursor:pointer"></td><td>${idx+1}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td>
       <td><input type="time" class="inp" id="pyi_${w.id}" value="${esc(e[0]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
       <td><input type="time" class="inp" id="pyo_${w.id}" value="${esc(e[1]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
       <td id="pyh_${w.id}" style="font-weight:700">${payEntryHrsHtml(e[0],e[1])}</td>
@@ -6938,7 +6960,7 @@ function renderPayEntryTab(){
       <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pyg_${w.id}" min="0" value="${rec&&rec.gate?esc(rec.gate):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">`}</td>
       <td><button class="btn btn-sm btn-secondary" title="Is din ki entry hatao" onclick="App.payClearDay(${w.id})">✕</button></td></tr>`;
   });
-  if(!ws.length)rows=`<tr><td colspan="9" style="text-align:center;color:#999;padding:20px">Koi worker nahi — pehle <b>👥 Workers</b> me jodo ya data file import karo.</td></tr>`;
+  if(!ws.length)rows=`<tr><td colspan="10" style="text-align:center;color:#999;padding:20px">Koi worker nahi — pehle <b>👥 Workers</b> me jodo ya data file import karo.</td></tr>`;
   const dobj=new Date(date+"T00:00:00");const dn=["Ravivar","Somvar","Mangalvar","Budhvar","Guruvar","Shukravar","Shanivar"][dobj.getDay()];
   return`${paySubNav("payEntry")}<div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
     <div class="filters" style="align-items:center">
@@ -6948,10 +6970,12 @@ function renderPayEntryTab(){
       <span style="font-weight:700;color:#1a237e">${dn}</span>
       <select class="inp" onchange="App.paySetTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select>
       <button class="btn btn-success" onclick="App.paySaveAll()">💾 Sab Save</button>
+      <button class="btn" style="background:#ef6c00;color:#fff" onclick="App.payFillTicked()">⚡ Fill ${PAY_FILL_IN}–${PAY_FILL_OUT}</button>
     </div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px">In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
-    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
-  <div class="card"><div class="card-title">📅 Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body">${payGridHtml(month,team)}</div></div>`;
+    <div style="font-size:12px;color:#555;margin-bottom:8px"><b>Fill:</b> naam ke aage ☑ tick karo, phir ⚡ Fill dabao — tick wale sabka In ${PAY_FILL_IN} aur Out ${PAY_FILL_OUT} bhar jayega. Jo jaldi gaya / late aaya uska time haath se badal do. In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
+  <div class="card"><div class="card-title">📅 Daily Summary — ${esc(payMonthName(month))}</div><div class="card-body"><div id="pyDailySumBox">${paySumDailyHtml(month)}</div></div></div>
+  <div class="card"><div class="card-title">🗓️ Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body"><div id="pyGridBox">${payGridHtml(month,team)}</div></div></div>`;
 }
 function payEntryHrsHtml(i,o){
   if(!i&&!o)return`<span style="color:#aaa">A</span>`;
@@ -6962,7 +6986,7 @@ function payEntryHrsHtml(i,o){
 function payGridHtml(month,team){
   const n=payDaysIn(month),ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
   let h=`<div style="overflow-x:auto;max-height:520px"><table class="tbl" style="font-size:11px"><thead><tr style="background:#37474f;color:#fff"><th style="position:sticky;left:0;background:#37474f;z-index:2">Naam</th>`;
-  for(let d=1;d<=n;d++){const ds=month+"-"+String(d).padStart(2,"0");h+=`<th style="cursor:pointer;min-width:42px" onclick="App.paySetDate('${ds}')">${d}</th>`;}
+  for(let d=1;d<=n;d++){const ds=month+"-"+String(d).padStart(2,"0");h+=`<th style="cursor:pointer;min-width:42px${ds===temp.pyrDate?";background:#f9a825;color:#000":""}" onclick="App.paySetDate('${ds}')">${d}</th>`;}
   h+=`<th>Din</th><th>Hrs</th></tr></thead><tbody>`;
   ws.forEach(function(w){
     const r=payFindRec(w.id,month),c=payCalc(w,month);
@@ -6978,24 +7002,67 @@ function payGridHtml(month,team){
   return h+`</tbody></table></div>`;
 }
 
+// ══════════ DAILY SUMMARY (Excel ke "Summary - Daily People & Total Hours" jaisa) ══════════
+function paySumDailyData(month){
+  const n=payDaysIn(month),rows=[],recOf={};
+  payList("payAtt").forEach(function(r){if(r.month===month)recOf[r.wid]=r;});
+  const tot={};PAY_SUM_COLS.forEach(function(c){tot[c[0]]={p:0,m:0};});
+  for(let d=1;d<=n;d++){
+    const row={d:d,date:month+"-"+String(d).padStart(2,"0"),teams:{},p:0,m:0};
+    PAY_SUM_COLS.forEach(function(c){row.teams[c[0]]={p:0,m:0};});
+    payWorkersAll().forEach(function(w){
+      const t=row.teams[w.team];if(!t)return;
+      const r=recOf[w.id],e=r&&r.d&&r.d[String(d)];if(!e)return;
+      const m=payMins(e[0],e[1]);if(m==null)return;
+      t.p++;t.m+=m;
+    });
+    PAY_SUM_COLS.forEach(function(c){const t=row.teams[c[0]];row.p+=t.p;row.m+=t.m;tot[c[0]].p+=t.p;tot[c[0]].m+=t.m;});
+    rows.push(row);
+  }
+  const all={p:0,m:0};PAY_SUM_COLS.forEach(function(c){all.p+=tot[c[0]].p;all.m+=tot[c[0]].m;});
+  return{rows:rows,tot:tot,all:all};
+}
+function paySumDailyHtml(month){
+  const d=paySumDailyData(month),p=String(month).split("-");
+  const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],MN=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  const cell=function(v){return`<td style="text-align:center">${v?v:""}</td>`;};
+  const cellH=function(m){return`<td style="text-align:center">${m?payHm(m):""}</td>`;};
+  let h=`<div style="overflow-x:auto"><table class="tbl" id="paySumDailyTable" style="text-align:center"><thead><tr style="background:#1f4e78;color:#fff"><th rowspan="2">Date</th><th rowspan="2">Day</th>${PAY_SUM_COLS.map(function(c){return`<th colspan="2" style="text-align:center">${c[1]}</th>`;}).join("")}<th colspan="2" style="text-align:center">TOTAL (ALL)</th></tr><tr style="background:#1f4e78;color:#fff">${PAY_SUM_COLS.map(function(){return"<th>Persons</th><th>Hours</th>";}).join("")}<th>Persons</th><th>Hours</th></tr></thead><tbody>`;
+  d.rows.forEach(function(r){
+    const wd=new Date(+p[0],+p[1]-1,r.d).getDay();
+    h+=`<tr${wd===0?` style="background:#fff8e1"`:""}><td style="text-align:center">${String(r.d).padStart(2,"0")}-${MN[+p[1]-1]}-${p[0]}</td><td>${DN[wd]}</td>${PAY_SUM_COLS.map(function(c){return cell(r.teams[c[0]].p)+cellH(r.teams[c[0]].m);}).join("")}${cell(r.p)}${cellH(r.m)}</tr>`;
+  });
+  h+=`<tr style="background:#1f4e78;color:#fff;font-weight:800"><td colspan="2">MONTH TOTAL</td>${PAY_SUM_COLS.map(function(c){return`<td>${d.tot[c[0]].p}</td><td>${payHm(d.tot[c[0]].m)}</td>`;}).join("")}<td>${d.all.p}</td><td>${payHm(d.all.m)}</td></tr></tbody></table></div>`;
+  return h;
+}
+function renderPaySumDailyTab(){
+  if(!isAdminU())return payDeny();
+  const month=payCurMonth();
+  return`${paySubNav("paySumDaily")}<div class="card"><div class="card-title">📅 SUMMARY — Daily People &amp; Total Hours — ${esc(payMonthName(month))}</div><div class="card-body">
+    <div class="filters" style="align-items:center"><input type="month" class="inp" value="${esc(month)}" style="max-width:170px" onchange="App.paySetMonth(this.value)"><button class="btn btn-primary" onclick="App.payPrintDaySum()">🖨️ Print</button><button class="btn btn-success" onclick="App.payExportDaySum()">📥 Excel</button></div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">Persons = us din jitno ka In aur Out dono bhara hai. Hours = unke ghante ka jod. Daily Entry bharte hi ye apne aap badalta hai.</div>
+    ${paySumDailyHtml(month)}</div></div>`;
+}
+
 // ══════════ 2) PAYROLL + SLIP ══════════
 function payRowsHtml(month,team,edit){
   const ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
-  let body="",last="",sr=0;
+  let body="",last="",sr=0,lastG=1;
   const G={days:0,mins:0,gross:0,adv:0,gate:0,net:0},T={};
   function sub(t){
     const x=T[t];if(!x)return"";
     return`<tr style="background:#eceff1;font-weight:800"><td colspan="2" style="text-align:right">${esc(t)} TOTAL</td><td>${x.days}</td><td>${payHm(x.mins)}</td><td></td><td>${x.show?payFmt(x.gross):""}</td><td>${x.show?payFmt(x.adv):""}</td><td>${x.show?payFmt(x.gate):""}</td><td style="color:#1b5e20">${x.show?payFmt(x.net):""}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`;
   }
   ws.forEach(function(w){
-    if(w.team!==last){if(last)body+=sub(last);last=w.team;body+=`<tr style="background:#e8eaf6"><td colspan="${edit?12:11}" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    if(w.team!==last){if(last)body+=sub(last);last=w.team;lastG=w.grp||1;body+=`<tr style="background:#e8eaf6"><td colspan="${edit?12:11}" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
+    else if((w.grp||1)!==lastG){lastG=w.grp||1;body+=`<tr><td colspan="${edit?12:11}" style="padding:0;height:8px;background:#e0e0e0"></td></tr>`;}
     const c=payCalc(w,month);sr++;
     const x=T[w.team]||(T[w.team]={days:0,mins:0,gross:0,adv:0,gate:0,net:0,show:false});
     x.days+=c.days;x.mins+=c.mins;G.days+=c.days;G.mins+=c.mins;
     if(c.show){x.show=true;x.gross+=c.gross;x.adv+=c.adv;x.gate+=c.gate;x.net+=c.net;G.gross+=c.gross;G.adv+=c.adv;G.gate+=c.gate;G.net+=c.net;}
     const bal=payAdvBal(w.id,month).bal;
     const noPay=!c.show;
-    const rateTxt=w.type==="hourly"?payFmt(w.rate).replace(".00",""):w.type==="fixed"?"Fixed":"—";
+    const rateTxt=w.type==="hourly"?payFmt(w.rate).replace(".00",""):w.type==="perDay"?payFmt(w.rate).replace(".00","")+" / din":w.type==="fixed"?"Fixed":"—";
     const advCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.adv||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'adv',this.value)">`:(c.adv?payFmt(c.adv):""));
     const gateCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.gate||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'gate',this.value)">`:(c.gate?payFmt(c.gate):""));
     const modeTxt=noPay?"":(w.mode==="bank"?`${esc(w.ac||"")}<div style="font-size:10px;color:#666">${esc(w.ifsc||"")} · ${esc(w.bank||"")}</div>`:`<b>CASH</b>`);
@@ -7012,7 +7079,7 @@ function payRowsHtml(month,team,edit){
 }
 function payTableHtml(month,team,edit){
   const r=payRowsHtml(month,team,edit);
-  return`<div style="overflow-x:auto"><table class="tbl" id="payTable"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>Din</th><th>Hours</th><th>Rate (12 hrs)</th><th>Kamaayi</th><th>Advance kata</th><th>Gatepass</th><th>Net Payable</th><th>Adv. baaki</th><th>A/c / Mode</th>${edit?"<th></th>":""}</tr></thead><tbody>${r.body}${r.foot}</tbody></table></div>`;
+  return`<div style="overflow-x:auto"><table class="tbl" id="payTable"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Name</th><th>Day</th><th>Total Hours</th><th>Rate (12 hrs)</th><th>Total Amt</th><th>Advance</th><th>Gatepass</th><th>Net Payable</th><th>Adv. baaki</th><th>A/c / Mode</th>${edit?"<th></th>":""}</tr></thead><tbody>${r.body}${r.foot}</tbody></table></div>`;
 }
 function renderPayrollTab(){
   if(!isAdminU())return payDeny();
@@ -7030,7 +7097,7 @@ function renderPayrollTab(){
 }
 function paySlipHtml(w,month){
   const c=payCalc(w,month);
-  const calc=w.type==="hourly"?`${c.dd} din ${c.dh} ghante ${c.dm} min × ${payFmt(w.rate).replace(".00","")} (12 hrs ka rate)`:"Fixed mahine ki payment";
+  const calc=w.type==="hourly"?`${c.dd} din ${c.dh} ghante ${c.dm} min × ${payFmt(w.rate).replace(".00","")} (12 hrs ka rate)`:w.type==="perDay"?`${c.pd} din × ${payFmt(w.rate).replace(".00","")} (per day fix)`:"Fixed mahine ki payment";
   const bank=w.mode==="bank"?`<tr><td>Bank A/c No.</td><td><b>${esc(w.ac||"")}</b></td></tr><tr><td>IFSC</td><td>${esc(w.ifsc||"")}</td></tr><tr><td>Bank</td><td>${esc(w.bank||"")}</td></tr>`:`<tr><td>Payment</td><td><b>CASH</b></td></tr>`;
   return`<div class="slip"><div class="sh">Jimit Pet LLP — Payment Slip</div><div class="sm">${esc(payMonthName(month))}</div>
     <table><tr><td>Naam</td><td><b>${esc(w.name)}</b></td></tr><tr><td>Team</td><td>${esc(w.team)}</td></tr>
@@ -7082,7 +7149,7 @@ function renderPaySummaryTab(){
 function payBonusData(from,to,pct){
   const months=[];for(let m=from;m<=to&&months.length<36;m=payAddMonth(m,1))months.push(m);
   const rows=[];
-  payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="fixed";}).forEach(function(w){
+  payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="perDay"||w.type==="fixed";}).forEach(function(w){
     const per=months.map(function(m){const c=payCalc(w,m);return{days:c.days,amt:c.gross};});
     const td=per.reduce(function(s,x){return s+x.days;},0),ta=per.reduce(function(s,x){return s+x.amt;},0);
     if(td>0||ta>0)rows.push({w:w,per:per,td:td,ta:ta,bonus:ta*pct/100});
@@ -7118,16 +7185,17 @@ function renderPayBonusTab(){
 function renderPayWorkersTab(){
   if(!isAdminU())return payDeny();
   const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
-  const w=ed||{name:"",team:"Company",type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
+  const w=ed||{name:"",team:"Company",grp:1,type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
   const rows=payWorkersSorted("All").map(function(x,i){
-    const amt=x.type==="hourly"?payFmt(x.rate).replace(".00","")+" / 12 hrs":x.type==="fixed"?payFmt(x.fixed)+" / mahina":x.type==="fixedHidden"?"🔒 chhupa":"—";
-    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.team)}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?"❌":"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
+    const amt=x.type==="hourly"?payFmt(x.rate).replace(".00","")+" / 12 hrs":x.type==="perDay"?payFmt(x.rate).replace(".00","")+" / din (fix)":x.type==="fixed"?payFmt(x.fixed)+" / mahina":x.type==="fixedHidden"?"🔒 chhupa":"—";
+    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.team)}${x.team==="Company"?` <span style="font-size:10px;color:#888">(list ${x.grp||1})</span>`:""}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?"❌":"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
   }).join("")||`<tr><td colspan="8" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
   return`${paySubNav("payWorkers")}<div class="card"><div class="card-title">${ed?"✏️ Worker Edit":"➕ Naya Worker"}</div><div class="card-body">
     <div class="grid2"><div><label class="lbl">Naam *</label><input class="inp" id="pwName" value="${esc(w.name)}"></div>
     <div><label class="lbl">Team</label><select class="inp" id="pwTeam">${payTeamOpts(w.team,false)}</select></div>
+    <div><label class="lbl">List (sirf Company me: A–Z ki pehli ya doosri list)</label><select class="inp" id="pwGrp"><option value="1" ${(w.grp||1)!==2?"selected":""}>Pehli list</option><option value="2" ${w.grp===2?"selected":""}>Doosri list</option></select></div>
     <div><label class="lbl">Type</label><select class="inp" id="pwType">${Object.keys(PAY_TYPES).map(function(k){return`<option value="${k}" ${w.type===k?"selected":""}>${PAY_TYPES[k]}</option>`;}).join("")}</select></div>
-    <div><label class="lbl">Rate (12 ghante ke din ka) — Hourly ke liye</label><input type="number" class="inp" id="pwRate" value="${esc(w.rate||"")}"></div>
+    <div><label class="lbl">Rate — Hourly: 12 ghante ke din ka · Per day fix: ek din ka fix rate</label><input type="number" class="inp" id="pwRate" value="${esc(w.rate||"")}"></div>
     <div><label class="lbl">Fixed amount (mahine ka) — sirf “Fixed (dikhega)” ke liye</label><input type="number" class="inp" id="pwFixed" value="${esc(w.fixed||"")}"></div>
     <div><label class="lbl">Payment</label><select class="inp" id="pwMode"><option value="bank" ${w.mode==="bank"?"selected":""}>Bank</option><option value="cash" ${w.mode==="cash"?"selected":""}>Cash</option></select></div>
     <div><label class="lbl">Bank A/c No.</label><input class="inp" id="pwAc" value="${esc(w.ac||"")}"></div>
@@ -7144,7 +7212,7 @@ function renderPayWorkersTab(){
 // ══════════ 6) ADVANCE ══════════
 function renderPayAdvanceTab(){
   if(!isAdminU())return payDeny();
-  const ws=payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="fixed";});
+  const ws=payWorkersSorted("All").filter(function(w){return w.type==="hourly"||w.type==="perDay"||w.type==="fixed";});
   const opts=ws.map(function(w){return`<option value="${w.id}">${esc(w.name)} (${esc(w.team)})</option>`;}).join("");
   let tot={g:0,d:0,b:0};
   const rows=ws.map(function(w){
@@ -7180,14 +7248,21 @@ const PayrollApp={
   paySetSumTeam(v){temp.pyrSumTeam=v;renderTabContent();},
   paySetMonth(v){if(!v)return;temp.pyrMonth=v;renderTabContent();},
   payOpenMonth(m){temp.pyrMonth=m;App.switchTab("payroll");},
-  payLiveRefresh(wid){
+  payRefreshGrid(){
+    const date=temp.pyrDate;if(!date)return;const month=date.slice(0,7);
+    const box=document.getElementById("pyGridBox");
+    if(box){const sc=box.firstElementChild,l=sc?sc.scrollLeft:0,t=sc?sc.scrollTop:0;box.innerHTML=payGridHtml(month,temp.pyrTeam||"All");const nw=box.firstElementChild;if(nw){nw.scrollLeft=l;nw.scrollTop=t;}}
+    const sb=document.getElementById("pyDailySumBox");if(sb)sb.innerHTML=paySumDailyHtml(month);
+  },
+  payLiveRefresh(wid,skipGrid){
     const date=temp.pyrDate,month=date.slice(0,7);
     const w=payWorkerById(wid);if(!w)return;
     const i=document.getElementById("pyi_"+wid),o=document.getElementById("pyo_"+wid);
     const h=document.getElementById("pyh_"+wid);if(h&&i&&o)h.innerHTML=payEntryHrsHtml(i.value,o.value);
     const m=document.getElementById("pym_"+wid);if(m){const c=payCalc(w,month);m.textContent=c.days+" din / "+payHm(c.mins)+" hrs";}
+    if(!skipGrid)App.payRefreshGrid();
   },
-  payRowSave(wid){
+  payRowSave(wid,batch){
     if(!isAdminU())return;
     const date=temp.pyrDate||payLocalDate(),month=date.slice(0,7),day=String(Number(date.slice(8,10)));
     const w=payWorkerById(wid);if(!w)return;
@@ -7202,19 +7277,50 @@ const PayrollApp={
     if(inV||outV)rec.d[day]=[inV,outV];else delete rec.d[day];
     rec.adv=advV;rec.gate=gateV;
     state.payAtt=payList("payAtt").slice();
-    persist("pay_att",state.payAtt);
-    App.payLiveRefresh(wid);
+    if(!batch)persist("pay_att",state.payAtt);
+    App.payLiveRefresh(wid,!!batch);
   },
   paySaveAll(){
     if(!isAdminU())return;
     const ids=[];document.querySelectorAll("[id^='pyi_']").forEach(function(el){ids.push(Number(el.id.slice(4)));});
-    ids.forEach(function(id){App.payRowSave(id);});
+    ids.forEach(function(id){App.payRowSave(id,true);});
+    persist("pay_att",state.payAtt);App.payRefreshGrid();
     try{showSyncPill("ok","✅ Save ho gaya",2500);}catch(e){}
+  },
+  payTickAll(v){document.querySelectorAll("[id^='pyc_']").forEach(function(el){el.checked=!!v;});},
+  payFillTicked(){
+    if(!isAdminU())return;
+    const ids=[];document.querySelectorAll("[id^='pyc_']").forEach(function(el){if(el.checked)ids.push(Number(el.id.slice(4)));});
+    if(!ids.length){alert("Pehle naam ke aage ☑ tick karo, phir ⚡ Fill dabao.");return;}
+    const diff=ids.filter(function(id){const i=document.getElementById("pyi_"+id),o=document.getElementById("pyo_"+id);return i&&o&&(i.value||o.value)&&!(i.value===PAY_FILL_IN&&o.value===PAY_FILL_OUT);}).length;
+    if(diff&&!confirm(diff+" logon ka time pehle se bhara hai (alag). Overwrite karke "+PAY_FILL_IN+"–"+PAY_FILL_OUT+" kar dun?"))return;
+    ids.forEach(function(id){
+      const i=document.getElementById("pyi_"+id),o=document.getElementById("pyo_"+id);
+      if(i)i.value=PAY_FILL_IN;if(o)o.value=PAY_FILL_OUT;
+      App.payRowSave(id,true);
+    });
+    persist("pay_att",state.payAtt);App.payRefreshGrid();
+    document.querySelectorAll("[id^='pyc_']").forEach(function(el){el.checked=false;});
+    try{showSyncPill("ok","✅ "+ids.length+" logon ka "+PAY_FILL_IN+"–"+PAY_FILL_OUT+" fill ho gaya",3000);}catch(e){}
   },
   payClearDay(wid){
     if(!isAdminU())return;
     const i=document.getElementById("pyi_"+wid),o=document.getElementById("pyo_"+wid);
     if(i)i.value="";if(o)o.value="";App.payRowSave(wid);
+  },
+  payPrintDaySum(){
+    const month=payCurMonth();
+    const w=window.open("","_blank","width=1000,height=800");if(!w){alert("Popup blocked!");return;}
+    w.document.write("<!DOCTYPE html><html><head><title>Daily Summary</title><style>@page{size:A4;margin:8mm}@media print{.np{display:none!important}}body{font-family:Arial;padding:12px}h2{color:#1f4e78;margin:0 0 8px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #888;padding:3px 6px;font-size:11px;text-align:center}th{background:#1f4e78!important;color:#fff!important;-webkit-print-color-adjust:exact}tr[style*='1f4e78'] td{background:#1f4e78!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{padding:8px 20px;background:#1f4e78;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button></div><h2>SUMMARY - Daily People &amp; Total Hours - "+esc(payMonthName(month))+"</h2>"+paySumDailyHtml(month)+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+    w.document.close();
+  },
+  payExportDaySum(){
+    const month=payCurMonth(),d=paySumDailyData(month);
+    const DN=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"],p=month.split("-");
+    const head=["Date","Day"];PAY_SUM_COLS.forEach(function(c){head.push(c[1]+" Persons");head.push(c[1]+" Hours");});head.push("TOTAL Persons","TOTAL Hours");
+    const rows=d.rows.map(function(r){const row=[r.date,DN[new Date(+p[0],+p[1]-1,r.d).getDay()]];PAY_SUM_COLS.forEach(function(c){const t=r.teams[c[0]];row.push(t.p||"");row.push(t.m?payHm(t.m):"");});row.push(r.p||"",r.m?payHm(r.m):"");return row;});
+    const tot=["MONTH TOTAL",""];PAY_SUM_COLS.forEach(function(c){tot.push(d.tot[c[0]].p);tot.push(payHm(d.tot[c[0]].m));});tot.push(d.all.p,payHm(d.all.m));rows.push(tot);
+    exportCSV(head,rows,"daily_summary_"+month+".xlsx");
   },
   payEditDed(wid,field,val){
     if(!isAdminU())return;
@@ -7241,9 +7347,9 @@ const PayrollApp={
     payWorkersSorted(team).forEach(function(w){
       const r=payFindRec(w.id,month);if(w.active===false&&!r)return;
       const c=payCalc(w,month);
-      rows.push([w.team,w.name,c.days,payHm(c.mins),w.type==="hourly"?w.rate:"",c.show?Math.round(c.gross*100)/100:"",c.show?c.adv:"",c.show?c.gate:"",c.show?Math.round(c.net*100)/100:"",c.show&&w.mode==="bank"?w.ac:(c.show?"CASH":""),c.show&&w.mode==="bank"?w.ifsc:"",c.show&&w.mode==="bank"?w.bank:""]);
+      rows.push([w.team,w.name,c.days,payHm(c.mins),(w.type==="hourly"||w.type==="perDay")?w.rate:"",c.show?Math.round(c.gross*100)/100:"",c.show?c.adv:"",c.show?c.gate:"",c.show?Math.round(c.net*100)/100:"",c.show&&w.mode==="bank"?w.ac:(c.show?"CASH":""),c.show&&w.mode==="bank"?w.ifsc:"",c.show&&w.mode==="bank"?w.bank:""]);
     });
-    exportCSV(["Team","Naam","Din","Hours","Rate (12 hrs)","Kamaayi","Advance kata","Gatepass","Net Payable","A/c No","IFSC","Bank"],rows,"payroll_"+month+".xlsx");
+    exportCSV(["Team","Name","Day","Total Hours","Rate (12 hrs)","Total Amt","Advance","Gatepass","Net Payable","A/c No","IFSC","Bank"],rows,"payroll_"+month+".xlsx");
   },
   payExportSummary(){
     const team=temp.pyrSumTeam||"All";
@@ -7287,8 +7393,8 @@ const PayrollApp={
     const team=g("pwTeam"),type=g("pwType");
     const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
     if(payWorkersAll().some(function(x){return x.name.toLowerCase()===name.toLowerCase()&&x.team===team&&(!ed||x.id!==ed.id);})){alert("⚠️ Is team me ye naam pehle se hai.");return;}
-    if(type==="hourly"&&!(payNum(g("pwRate"))>0)&&!confirm("Rate khali/0 hai — to is worker ki kamaayi 0 aayegi. Phir bhi save karun?"))return;
-    const o={id:ed?ed.id:payUid(),name:name,team:team,type:type,rate:type==="hourly"?payNum(g("pwRate")):"",fixed:type==="fixed"?payNum(g("pwFixed")):"",mode:g("pwMode"),ac:g("pwAc").trim(),ifsc:g("pwIfsc").trim().toUpperCase(),bank:g("pwBank").trim(),active:g("pwActive")!=="0"};
+    if((type==="hourly"||type==="perDay")&&!(payNum(g("pwRate"))>0)&&!confirm("Rate khali/0 hai — to is worker ki kamaayi 0 aayegi. Phir bhi save karun?"))return;
+    const o={id:ed?ed.id:payUid(),name:name,team:team,grp:g("pwGrp")==="2"?2:1,type:type,rate:(type==="hourly"||type==="perDay")?payNum(g("pwRate")):"",fixed:type==="fixed"?payNum(g("pwFixed")):"",mode:g("pwMode"),ac:g("pwAc").trim(),ifsc:g("pwIfsc").trim().toUpperCase(),bank:g("pwBank").trim(),active:g("pwActive")!=="0"};
     if(ed)state.payWorkers=payWorkersAll().map(function(x){return x.id===o.id?o:x;});else payWorkersAll().push(o);
     temp.pyrEditWid=null;persist("pay_workers",state.payWorkers);renderTabContent();
   },
@@ -7342,6 +7448,7 @@ const PayrollApp={
         s.workers.forEach(function(sw){
           let w=payWorkersAll().find(function(x){return x.team===sw.team&&x.name===sw.name;});
           if(!w){w=Object.assign({},sw,{id:payUid()});delete w.k;payWorkersAll().push(w);}
+          if(!w.grp&&sw.grp)w.grp=sw.grp;
           idOf[sw.k]=w.id;
         });
         s.att.forEach(function(a){
