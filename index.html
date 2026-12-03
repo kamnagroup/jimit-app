@@ -6962,7 +6962,7 @@ function renderPayEntryTab(){
   });
   if(!ws.length)rows=`<tr><td colspan="10" style="text-align:center;color:#999;padding:20px">Koi worker nahi — pehle <b>👥 Workers</b> me jodo ya data file import karo.</td></tr>`;
   const dobj=new Date(date+"T00:00:00");const dn=["Ravivar","Somvar","Mangalvar","Budhvar","Guruvar","Shukravar","Shanivar"][dobj.getDay()];
-  return`${paySubNav("payEntry")}<style>.pyChk:focus{outline:3px solid #ef6c00;outline-offset:2px}#pyEntryTbl tbody tr:focus-within{background:#fff3e0}</style><div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
+  return`${paySubNav("payEntry")}<style>.pyChk:focus{outline:3px solid #ef6c00;outline-offset:2px}#pyEntryTbl tbody tr:focus-within{background:#fff3e0}#pyEntryBox{max-height:calc(100vh - 215px);min-height:300px;overflow:auto;border:1px solid #c5cae9;border-radius:6px}table#pyEntryTbl,#pyGridBox table.tbl{display:table!important;overflow:visible!important;max-width:none}#pyEntryTbl{margin:0}#pyEntryTbl thead th{position:sticky;top:0;z-index:3;background:#1a237e;color:#fff}#pyEntryTbl td{padding-top:4px;padding-bottom:4px}#pyEntryTbl .inp{padding:5px 8px;font-size:14px}</style><div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
     <div class="filters" style="align-items:center">
       <button class="btn btn-secondary" onclick="App.payShiftDate(-1)">◀ Pichli</button>
       <input type="date" class="inp" id="pyrDateInp" value="${esc(date)}" style="max-width:170px" onchange="App.paySetDate(this.value)">
@@ -6972,9 +6972,9 @@ function renderPayEntryTab(){
       <button class="btn btn-success" onclick="App.paySaveAll()">💾 Sab Save</button>
       <button class="btn" style="background:#ef6c00;color:#fff" onclick="App.payFillTicked()">⚡ Fill ${PAY_FILL_IN}–${PAY_FILL_OUT}</button>
     </div>
-    <div class="filters" style="align-items:center;background:#fff8e1;border:1px dashed #ffb300;border-radius:8px;padding:6px 10px;margin-bottom:8px"><span style="font-size:12px;color:#5d4037">Galat date par entry ho gayi? <b>${esc(fmtDate(date))}</b> ki entry (upar wali team ki) is date par move karo →</span><input type="date" class="inp" id="pyMoveTo" style="max-width:165px;margin:0"><button class="btn btn-secondary" onclick="App.payMoveDay()">➡️ Move</button></div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px"><b>⌨️ Keyboard:</b> <b>Tab</b> = agla naam, <b>Space</b> = ☑ tick / untick. <b>Fill:</b> naam ke aage ☑ tick karo, phir ⚡ Fill dabao — tick wale sabka In ${PAY_FILL_IN} aur Out ${PAY_FILL_OUT} bhar jayega. Jo jaldi gaya / late aaya uska time haath se badal do. In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
-    <div style="overflow-x:auto"><table class="tbl" id="pyEntryTbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" class="pyChk" title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
+    <details style="margin-bottom:6px"><summary style="cursor:pointer;font-size:12px;color:#5d4037;font-weight:700">↔️ Galat date par entry ho gayi? (yahan dabao)</summary><div class="filters" style="align-items:center;background:#fff8e1;border:1px dashed #ffb300;border-radius:8px;padding:6px 10px;margin:6px 0 0"><span style="font-size:12px;color:#5d4037"><b>${esc(fmtDate(date))}</b> ki entry (upar wali team ki) is date par move karo →</span><input type="date" class="inp" id="pyMoveTo" style="max-width:165px;margin:0"><button class="btn btn-secondary" onclick="App.payMoveDay()">➡️ Move</button></div></details>
+    <div style="font-size:12px;color:#555;margin-bottom:6px" title="Fill: tick wale sabka In ${PAY_FILL_IN} aur Out ${PAY_FILL_OUT}. Jo jaldi gaya / late aaya uska time haath se badal do. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠)."><b>⌨️ Tab</b> = agla naam, <b>Space</b> = ☑ tick/untick, phir ⚡ Fill · In/Out bharte hi auto-save · Advance/Gatepass = poore mahine (${esc(payMonthName(month))}) ke</div>
+    <div id="pyEntryBox"><table class="tbl" id="pyEntryTbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" class="pyChk" title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
   <div class="card"><div class="card-title">📅 Daily Summary — ${esc(payMonthName(month))}</div><div class="card-body"><div id="pyDailySumBox">${paySumDailyHtml(month)}</div></div></div>
   <div class="card"><div class="card-title">🗓️ Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body"><div id="pyGridBox">${payGridHtml(month,team)}</div></div></div>`;
 }
@@ -6986,9 +6986,9 @@ function payEntryHrsHtml(i,o){
 }
 function payGridHtml(month,team){
   const n=payDaysIn(month),ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
-  let h=`<div style="overflow-x:auto;max-height:520px"><table class="tbl" style="font-size:11px"><thead><tr style="background:#37474f;color:#fff"><th style="position:sticky;left:0;background:#37474f;z-index:2">Naam</th>`;
-  for(let d=1;d<=n;d++){const ds=month+"-"+String(d).padStart(2,"0");h+=`<th style="cursor:pointer;min-width:42px${ds===temp.pyrDate?";background:#f9a825;color:#000":""}" onclick="App.paySetDate('${ds}')">${d}</th>`;}
-  h+=`<th>Din</th><th>Hrs</th></tr></thead><tbody>`;
+  let h=`<div style="overflow-x:auto;max-height:520px"><table class="tbl" style="font-size:11px"><thead><tr style="background:#37474f;color:#fff"><th style="position:sticky;left:0;top:0;background:#37474f;z-index:3">Naam</th>`;
+  for(let d=1;d<=n;d++){const ds=month+"-"+String(d).padStart(2,"0");h+=`<th style="cursor:pointer;min-width:42px;position:sticky;top:0;z-index:2;background:${ds===temp.pyrDate?"#f9a825;color:#000":"#37474f"}" onclick="App.paySetDate('${ds}')">${d}</th>`;}
+  h+=`<th style="position:sticky;top:0;z-index:2;background:#37474f">Din</th><th style="position:sticky;top:0;z-index:2;background:#37474f">Hrs</th></tr></thead><tbody>`;
   ws.forEach(function(w){
     const r=payFindRec(w.id,month),c=payCalc(w,month);
     h+=`<tr><td style="position:sticky;left:0;background:#fff;font-weight:700;white-space:nowrap">${esc(w.name)}</td>`;
