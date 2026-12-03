@@ -6951,18 +6951,18 @@ function renderPayEntryTab(){
     const rec=payFindRec(w.id,month),e=(rec&&rec.d&&rec.d[day])||["",""];
     const c=payCalc(w,month),noDed=(w.type==="attOnly"||w.type==="fixedHidden");
     const bal=payAdvBal(w.id,null).bal;
-    rows+=`<tr><td><input type="checkbox" id="pyc_${w.id}" style="width:20px;height:20px;cursor:pointer"></td><td>${idx+1}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td>
-      <td><input type="time" class="inp" id="pyi_${w.id}" value="${esc(e[0]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
-      <td><input type="time" class="inp" id="pyo_${w.id}" value="${esc(e[1]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
+    rows+=`<tr><td><input type="checkbox" class="pyChk" id="pyc_${w.id}" style="width:20px;height:20px;cursor:pointer"></td><td>${idx+1}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td>
+      <td><input type="time" class="inp" id="pyi_${w.id}" tabindex="-1" value="${esc(e[0]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
+      <td><input type="time" class="inp" id="pyo_${w.id}" tabindex="-1" value="${esc(e[1]||"")}" style="margin:0;width:118px" onchange="App.payRowSave(${w.id})"></td>
       <td id="pyh_${w.id}" style="font-weight:700">${payEntryHrsHtml(e[0],e[1])}</td>
       <td id="pym_${w.id}" style="font-size:12px;color:#555">${c.days} din / ${payHm(c.mins)} hrs</td>
-      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pya_${w.id}" min="0" value="${rec&&rec.adv?esc(rec.adv):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">${bal>0?`<div style="font-size:10px;color:#e65100">baaki ${payFmt(bal)}</div>`:""}`}</td>
-      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pyg_${w.id}" min="0" value="${rec&&rec.gate?esc(rec.gate):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">`}</td>
-      <td><button class="btn btn-sm btn-secondary" title="Is din ki entry hatao" onclick="App.payClearDay(${w.id})">✕</button></td></tr>`;
+      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pya_${w.id}" tabindex="-1" min="0" value="${rec&&rec.adv?esc(rec.adv):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">${bal>0?`<div style="font-size:10px;color:#e65100">baaki ${payFmt(bal)}</div>`:""}`}</td>
+      <td>${noDed?`<span style="color:#aaa">—</span>`:`<input type="number" class="inp" id="pyg_${w.id}" tabindex="-1" min="0" value="${rec&&rec.gate?esc(rec.gate):""}" placeholder="0" style="margin:0;width:95px" onchange="App.payRowSave(${w.id})">`}</td>
+      <td><button class="btn btn-sm btn-secondary" tabindex="-1" title="Is din ki entry hatao" onclick="App.payClearDay(${w.id})">✕</button></td></tr>`;
   });
   if(!ws.length)rows=`<tr><td colspan="10" style="text-align:center;color:#999;padding:20px">Koi worker nahi — pehle <b>👥 Workers</b> me jodo ya data file import karo.</td></tr>`;
   const dobj=new Date(date+"T00:00:00");const dn=["Ravivar","Somvar","Mangalvar","Budhvar","Guruvar","Shukravar","Shanivar"][dobj.getDay()];
-  return`${paySubNav("payEntry")}<div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
+  return`${paySubNav("payEntry")}<style>.pyChk:focus{outline:3px solid #ef6c00;outline-offset:2px}#pyEntryTbl tbody tr:focus-within{background:#fff3e0}</style><div class="card"><div class="card-title">📝 Daily In / Out Entry</div><div class="card-body">
     <div class="filters" style="align-items:center">
       <button class="btn btn-secondary" onclick="App.payShiftDate(-1)">◀ Pichli</button>
       <input type="date" class="inp" id="pyrDateInp" value="${esc(date)}" style="max-width:170px" onchange="App.paySetDate(this.value)">
@@ -6972,8 +6972,9 @@ function renderPayEntryTab(){
       <button class="btn btn-success" onclick="App.paySaveAll()">💾 Sab Save</button>
       <button class="btn" style="background:#ef6c00;color:#fff" onclick="App.payFillTicked()">⚡ Fill ${PAY_FILL_IN}–${PAY_FILL_OUT}</button>
     </div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px"><b>Fill:</b> naam ke aage ☑ tick karo, phir ⚡ Fill dabao — tick wale sabka In ${PAY_FILL_IN} aur Out ${PAY_FILL_OUT} bhar jayega. Jo jaldi gaya / late aaya uska time haath se badal do. In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
-    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
+    <div class="filters" style="align-items:center;background:#fff8e1;border:1px dashed #ffb300;border-radius:8px;padding:6px 10px;margin-bottom:8px"><span style="font-size:12px;color:#5d4037">Galat date par entry ho gayi? <b>${esc(fmtDate(date))}</b> ki entry (upar wali team ki) is date par move karo →</span><input type="date" class="inp" id="pyMoveTo" style="max-width:165px;margin:0"><button class="btn btn-secondary" onclick="App.payMoveDay()">➡️ Move</button></div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px"><b>⌨️ Keyboard:</b> <b>Tab</b> = agla naam, <b>Space</b> = ☑ tick / untick. <b>Fill:</b> naam ke aage ☑ tick karo, phir ⚡ Fill dabao — tick wale sabka In ${PAY_FILL_IN} aur Out ${PAY_FILL_OUT} bhar jayega. Jo jaldi gaya / late aaya uska time haath se badal do. In/Out bharte hi apne aap save hota hai. Advance / Gatepass wale column <b>is poore mahine (${esc(payMonthName(month))})</b> ke hain. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠).</div>
+    <div style="overflow-x:auto"><table class="tbl" id="pyEntryTbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" class="pyChk" title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th><th>Advance kata</th><th>Gatepass kata</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
   <div class="card"><div class="card-title">📅 Daily Summary — ${esc(payMonthName(month))}</div><div class="card-body"><div id="pyDailySumBox">${paySumDailyHtml(month)}</div></div></div>
   <div class="card"><div class="card-title">🗓️ Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body"><div id="pyGridBox">${payGridHtml(month,team)}</div></div></div>`;
 }
@@ -7242,9 +7243,10 @@ function renderPayAdvanceTab(){
 
 // ══════════ APP METHODS ══════════
 const PayrollApp={
-  paySetDate(v){if(!isAdminU()||!v)return;temp.pyrDate=v;renderTabContent();},
-  payShiftDate(n){if(!isAdminU())return;const d=new Date((temp.pyrDate||payLocalDate())+"T00:00:00");d.setDate(d.getDate()+n);temp.pyrDate=payLocalDate(d);renderTabContent();},
-  paySetTeam(v){temp.pyrTeam=v;renderTabContent();},
+  paySetDate(v){if(!isAdminU()||!v)return;temp.pyrDate=v;renderTabContent();App.payFocusFirst();},
+  payShiftDate(n){if(!isAdminU())return;const d=new Date((temp.pyrDate||payLocalDate())+"T00:00:00");d.setDate(d.getDate()+n);temp.pyrDate=payLocalDate(d);renderTabContent();App.payFocusFirst();},
+  paySetTeam(v){temp.pyrTeam=v;renderTabContent();App.payFocusFirst();},
+  payFocusFirst(){setTimeout(function(){try{const el=document.querySelector("#pyEntryTbl tbody .pyChk");if(el)el.focus();}catch(e){}},60);},
   paySetSumTeam(v){temp.pyrSumTeam=v;renderTabContent();},
   paySetMonth(v){if(!v)return;temp.pyrMonth=v;renderTabContent();},
   payOpenMonth(m){temp.pyrMonth=m;App.switchTab("payroll");},
@@ -7286,6 +7288,32 @@ const PayrollApp={
     ids.forEach(function(id){App.payRowSave(id,true);});
     persist("pay_att",state.payAtt);App.payRefreshGrid();
     try{showSyncPill("ok","✅ Save ho gaya",2500);}catch(e){}
+  },
+
+  payMoveDay(){
+    if(!isAdminU())return;
+    const from=temp.pyrDate,to=(document.getElementById("pyMoveTo")||{}).value;
+    if(!from||!to){alert("Pehle jis date par move karna hai wo chuno");return;}
+    if(to===from){alert("Dono date same hain");return;}
+    const team=temp.pyrTeam||"All";
+    const fm=from.slice(0,7),fd=String(Number(from.slice(8,10))),tm=to.slice(0,7),td=String(Number(to.slice(8,10)));
+    const recs=payList("payAtt").filter(function(r){
+      if(r.month!==fm||!r.d||!r.d[fd])return false;
+      const w=payWorkerById(r.wid);return w&&(team==="All"||w.team===team);
+    });
+    if(!recs.length){alert(fmtDate(from)+" par ("+(team==="All"?"sab teams":team)+") koi entry nahi mili");return;}
+    let conflicts=0;
+    recs.forEach(function(r){const t=payFindRec(r.wid,tm);if(t&&t.d&&t.d[td])conflicts++;});
+    if(!confirm(fmtDate(from)+" ki "+recs.length+" logon ki In/Out entry ("+(team==="All"?"sab teams":team)+") "+fmtDate(to)+" par move hogi, aur "+fmtDate(from)+" khali ho jayegi."+(conflicts?"\n\n⚠️ "+conflicts+" logon ki "+fmtDate(to)+" par entry pehle se hai — wo OVERWRITE hogi.":"")+"\n\nAage badhna hai?"))return;
+    recs.forEach(function(r){
+      const entry=r.d[fd];
+      let t=payFindRec(r.wid,tm);
+      if(!t){t={id:payUid(),wid:r.wid,month:tm,d:{},adv:0,gate:0};payList("payAtt").push(t);}
+      t.d=t.d||{};t.d[td]=entry;delete r.d[fd];
+    });
+    state.payAtt=payList("payAtt").slice();persist("pay_att",state.payAtt);
+    temp.pyrDate=to;renderTabContent();App.payFocusFirst();
+    try{showSyncPill("ok","✅ "+recs.length+" entry "+fmtDate(to)+" par move ho gayi",3500);}catch(e){}
   },
   payTickAll(v){document.querySelectorAll("[id^='pyc_']").forEach(function(el){el.checked=!!v;});},
   payFillTicked(){
