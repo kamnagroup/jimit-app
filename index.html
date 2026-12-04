@@ -6862,6 +6862,9 @@ const PAY_MONTHS_EN=["January","February","March","April","May","June","July","A
 
 function payNum(x){const n=Number(x);return isFinite(n)?n:0;}
 function payFmt(n){return "₹"+payNum(n).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});}
+// Net Payable me paise nahi: 2000.90 -> 2000 (neeche ki taraf, round nahi)
+function payWhole(n){n=Number(n)||0;return n>=0?Math.floor(n+1e-6):Math.ceil(n-1e-6);}
+function payFmt0(n){return "₹"+payWhole(n).toLocaleString("en-IN");}
 function payLocalDate(d){d=d||new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}
 function payMonthName(m){const p=String(m||"").split("-");return(PAY_MONTHS_EN[(+p[1])-1]||"?")+" "+p[0];}
 function payDaysIn(m){const p=String(m).split("-").map(Number);return new Date(p[0],p[1],0).getDate();}
@@ -6915,7 +6918,7 @@ function payCalc(w,month){
   else if(w.type==="perDay")gross=payNum(w.rate)*pd;
   else if(w.type==="fixed")gross=payMonthActive(month)?payNum(w.fixed):0;
   else show=false;
-  const net=show?gross-adv-gate:0;
+  const net=show?payWhole(gross-adv-gate):0;
   const H=Math.floor(rm/60),M=rm%60;
   return{rec:rec,days:days,pd:pd,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
 }
@@ -7046,20 +7049,21 @@ function renderPaySumDailyTab(){
 }
 
 // ══════════ 2) PAYROLL + SLIP ══════════
-function payRowsHtml(month,team,edit){
+function payRowsHtml(month,team,edit,dayMode){
   const ws=payWorkersSorted(team).filter(function(w){const r=payFindRec(w.id,month);return w.active!==false||r;});
   let body="",last="",sr=0,lastG=1;
+  const hr12=dayMode==="hrs12",fd=function(v){return hr12?(Number(v)||0).toFixed(2):v;};
   const G={days:0,mins:0,gross:0,adv:0,gate:0,net:0},T={};
   function sub(t){
     const x=T[t];if(!x)return"";
-    return`<tr style="background:#eceff1;font-weight:800"><td colspan="2" style="text-align:right">${esc(t)} TOTAL</td><td>${x.days}</td><td>${payHm(x.mins)}</td><td></td><td>${x.show?payFmt(x.gross):""}</td><td>${x.show?payFmt(x.adv):""}</td><td>${x.show?payFmt(x.gate):""}</td><td style="color:#1b5e20">${x.show?payFmt(x.net):""}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`;
+    return`<tr style="background:#eceff1;font-weight:800"><td colspan="2" style="text-align:right">${esc(t)} TOTAL</td><td>${fd(x.days)}</td><td>${payHm(x.mins)}</td><td></td><td>${x.show?payFmt(x.gross):""}</td><td>${x.show?payFmt(x.adv):""}</td><td>${x.show?payFmt(x.gate):""}</td><td style="color:#1b5e20">${x.show?payFmt0(x.net):""}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`;
   }
   ws.forEach(function(w){
     if(w.team!==last){if(last)body+=sub(last);last=w.team;lastG=w.grp||1;body+=`<tr style="background:#e8eaf6"><td colspan="${edit?12:11}" style="font-weight:800;color:#1a237e">👥 ${esc(w.team)} team</td></tr>`;}
     else if((w.grp||1)!==lastG){lastG=w.grp||1;body+=`<tr><td colspan="${edit?12:11}" style="padding:0;height:8px;background:#e0e0e0"></td></tr>`;}
     const c=payCalc(w,month);sr++;
     const x=T[w.team]||(T[w.team]={days:0,mins:0,gross:0,adv:0,gate:0,net:0,show:false});
-    x.days+=c.days;x.mins+=c.mins;G.days+=c.days;G.mins+=c.mins;
+    const dv=hr12?c.rm/720:c.days;x.days+=dv;x.mins+=c.mins;G.days+=dv;G.mins+=c.mins;
     if(c.show){x.show=true;x.gross+=c.gross;x.adv+=c.adv;x.gate+=c.gate;x.net+=c.net;G.gross+=c.gross;G.adv+=c.adv;G.gate+=c.gate;G.net+=c.net;}
     const bal=payAdvBal(w.id,month).bal;
     const noPay=!c.show;
@@ -7067,20 +7071,20 @@ function payRowsHtml(month,team,edit){
     const advCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.adv||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'adv',this.value)">`:(c.adv?payFmt(c.adv):""));
     const gateCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.gate||""}" placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'gate',this.value)">`:(c.gate?payFmt(c.gate):""));
     const modeTxt=noPay?"":(w.mode==="bank"?`${esc(w.ac||"")}<div style="font-size:10px;color:#666">${esc(w.ifsc||"")} · ${esc(w.bank||"")}</div>`:`<b>CASH</b>`);
-    body+=`<tr><td>${sr}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td><td>${c.days}</td><td>${payHm(c.mins)}</td><td>${rateTxt}</td>
+    body+=`<tr><td>${sr}</td><td><b>${esc(w.name)}</b>${w.active===false?` <span style="font-size:10px;color:#c62828">(inactive)</span>`:""}</td><td>${fd(hr12?c.rm/720:c.days)}</td><td>${payHm(c.mins)}</td><td>${rateTxt}</td>
       <td>${noPay?"—":payFmt(c.gross)}</td><td>${advCell}</td><td>${gateCell}</td>
-      <td style="font-weight:800;color:#1b5e20">${noPay?(w.type==="attOnly"?"":"—"):payFmt(c.net)}</td>
+      <td style="font-weight:800;color:#1b5e20">${noPay?(w.type==="attOnly"?"":"—"):payFmt0(c.net)}</td>
       <td style="font-size:12px;${bal<0?"color:#c62828":bal>0?"color:#e65100":"color:#aaa"}">${noPay?"":(bal===0?"—":payFmt(bal))}</td><td style="font-size:12px">${modeTxt}</td>
       ${edit?`<td>${noPay?"":`<button class="btn btn-sm btn-primary" onclick="App.paySlip(${w.id})">🖨️ Slip</button>`}</td>`:""}</tr>`;
   });
   if(last)body+=sub(last);
   if(!ws.length)body=`<tr><td colspan="${edit?12:11}" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
-  const foot=ws.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td colspan="2" style="text-align:right">GRAND TOTAL</td><td>${G.days}</td><td>${payHm(G.mins)}</td><td></td><td>${payFmt(G.gross)}</td><td>${payFmt(G.adv)}</td><td>${payFmt(G.gate)}</td><td>${payFmt(G.net)}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`:"";
+  const foot=ws.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td colspan="2" style="text-align:right">GRAND TOTAL</td><td>${fd(G.days)}</td><td>${payHm(G.mins)}</td><td></td><td>${payFmt(G.gross)}</td><td>${payFmt(G.adv)}</td><td>${payFmt(G.gate)}</td><td>${payFmt0(G.net)}</td><td></td><td></td>${edit?"<td></td>":""}</tr>`:"";
   return{body:body,foot:foot,G:G};
 }
-function payTableHtml(month,team,edit){
-  const r=payRowsHtml(month,team,edit);
-  return`<div style="overflow-x:auto"><table class="tbl" id="payTable"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Name</th><th>Day</th><th>Total Hours</th><th>Rate (12 hrs)</th><th>Total Amt</th><th>Advance</th><th>Gatepass</th><th>Net Payable</th><th>Adv. baaki</th><th>A/c / Mode</th>${edit?"<th></th>":""}</tr></thead><tbody>${r.body}${r.foot}</tbody></table></div>`;
+function payTableHtml(month,team,edit,dayMode){
+  const r=payRowsHtml(month,team,edit,dayMode);
+  return`<div style="overflow-x:auto"><table class="tbl" id="payTable"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Name</th><th>${dayMode==="hrs12"?"Day (Hrs ÷ 12)":"Day"}</th><th>Total Hours</th><th>Rate (12 hrs)</th><th>Total Amt</th><th>Advance</th><th>Gatepass</th><th>Net Payable</th><th>Adv. baaki</th><th>A/c / Mode</th>${edit?"<th></th>":""}</tr></thead><tbody>${r.body}${r.foot}</tbody></table></div>`;
 }
 function renderPayrollTab(){
   if(!isAdminU())return payDeny();
@@ -7091,9 +7095,10 @@ function renderPayrollTab(){
       <select class="inp" onchange="App.paySetTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select>
       <button class="btn btn-primary" onclick="App.paySlipsAll()">🖨️ Sab Slips</button>
       <button class="btn btn-primary" style="background:#455a64" onclick="App.payPrintSheet()">🖨️ Payroll Sheet</button>
+      <button class="btn btn-primary" style="background:#00695c" title="Day = Total Hours ÷ 12" onclick="App.payPrintSheet('hrs12')">🖨️ Payroll Sheet (Day = Hrs ÷ 12)</button>
       <button class="btn btn-success" onclick="App.payExportSheet()">📥 Excel</button>
     </div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px">Formula: mahine ke total hours (10 min round) × Rate ÷ 12. OT ka extra rate nahi. <b>Adv. baaki</b> lal ho to Advance tab me us advance ki entry nahi hai. Sirf-attendance / chhupe-rate wale worker ka amount yahan nahi dikhta.</div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">Formula: mahine ke total hours (10 min round) × Rate ÷ 12. OT ka extra rate nahi. <b>Net Payable me paise nahi aate</b> (2000.90 → 2000). <b>Adv. baaki</b> lal ho to Advance tab me us advance ki entry nahi hai. Sirf-attendance / chhupe-rate wale worker ka amount yahan nahi dikhta.</div>
     ${payTableHtml(month,team,true)}</div></div>`;
 }
 function paySlipHtml(w,month){
@@ -7105,7 +7110,7 @@ function paySlipHtml(w,month){
     <tr><td>Din aaya</td><td>${c.days} din</td></tr><tr><td>Total Hours</td><td>${payHm(c.mins)} hrs</td></tr>
     <tr><td>Hisaab</td><td style="font-size:11px">${calc}</td></tr>
     <tr><td>Kamaayi</td><td>${payFmt(c.gross)}</td></tr>${c.adv?`<tr><td>Advance kata</td><td>− ${payFmt(c.adv)}</td></tr>`:""}${c.gate?`<tr><td>Gatepass kata</td><td>− ${payFmt(c.gate)}</td></tr>`:""}
-    <tr class="net"><td>Net Payable</td><td>${payFmt(c.net)}</td></tr>${bank}</table>
+    <tr class="net"><td>Net Payable</td><td>${payFmt0(c.net)}</td></tr>${bank}</table>
     <div class="sg">Receiver ka sign: ______________________</div></div>`;
 }
 function payPrintSlips(list,month){
@@ -7137,9 +7142,9 @@ function renderPaySummaryTab(){
   data.forEach(function(o){T.persons+=o.persons;T.days+=o.days;T.mins+=o.mins;T.gross+=o.gross;T.adv+=o.adv;T.gate+=o.gate;T.net+=o.net;T.Company+=o.byTeam.Company||0;T.Nepal+=o.byTeam.Nepal||0;});
   const all=team==="All";
   const rows=data.map(function(o){
-    return`<tr><td><b>${esc(payMonthName(o.m))}</b></td><td>${o.persons}</td><td>${o.days}</td><td>${payHm(o.mins)}</td>${all?`<td>${payFmt(o.byTeam.Company||0)}</td><td>${payFmt(o.byTeam.Nepal||0)}</td>`:""}<td>${payFmt(o.gross)}</td><td>${payFmt(o.adv)}</td><td>${payFmt(o.gate)}</td><td style="font-weight:800;color:#1b5e20">${payFmt(o.net)}</td><td><button class="btn btn-sm btn-secondary" onclick="App.payOpenMonth('${o.m}')">Dekho</button></td></tr>`;
+    return`<tr><td><b>${esc(payMonthName(o.m))}</b></td><td>${o.persons}</td><td>${o.days}</td><td>${payHm(o.mins)}</td>${all?`<td>${payFmt0(o.byTeam.Company||0)}</td><td>${payFmt0(o.byTeam.Nepal||0)}</td>`:""}<td>${payFmt(o.gross)}</td><td>${payFmt(o.adv)}</td><td>${payFmt(o.gate)}</td><td style="font-weight:800;color:#1b5e20">${payFmt0(o.net)}</td><td><button class="btn btn-sm btn-secondary" onclick="App.payOpenMonth('${o.m}')">Dekho</button></td></tr>`;
   }).join("")||`<tr><td colspan="11" style="text-align:center;color:#999;padding:20px">Abhi koi mahina nahi</td></tr>`;
-  const foot=data.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td>TOTAL</td><td>${T.persons}</td><td>${T.days}</td><td>${payHm(T.mins)}</td>${all?`<td>${payFmt(T.Company)}</td><td>${payFmt(T.Nepal)}</td>`:""}<td>${payFmt(T.gross)}</td><td>${payFmt(T.adv)}</td><td>${payFmt(T.gate)}</td><td>${payFmt(T.net)}</td><td></td></tr>`:"";
+  const foot=data.length?`<tr style="background:#1a237e;color:#fff;font-weight:800"><td>TOTAL</td><td>${T.persons}</td><td>${T.days}</td><td>${payHm(T.mins)}</td>${all?`<td>${payFmt0(T.Company)}</td><td>${payFmt0(T.Nepal)}</td>`:""}<td>${payFmt(T.gross)}</td><td>${payFmt(T.adv)}</td><td>${payFmt(T.gate)}</td><td>${payFmt0(T.net)}</td><td></td></tr>`:"";
   return`${paySubNav("paySummary")}<div class="card"><div class="card-title">📊 Monthly Summary (har mahine jud'ta jayega)</div><div class="card-body">
     <div class="filters"><select class="inp" onchange="App.paySetSumTeam(this.value)" style="max-width:160px">${payTeamOpts(team,true)}</select><button class="btn btn-success" onclick="App.payExportSummary()">📥 Excel</button><button class="btn btn-primary" onclick="App.payPrintSummary()">🖨️ Print</button></div>
     <div style="font-size:12px;color:#555;margin-bottom:8px">“Persons” = us mahine me jitne log aaye. Din = sabke present din ka jod. Net = Kamaayi − Advance − Gatepass (sirf jinka amount dikhta hai).</div>
@@ -7363,10 +7368,10 @@ const PayrollApp={
     const list=payWorkersSorted(team).filter(function(w){const c=payCalc(w,month);return c.show&&(c.days>0||c.gross>0);});
     payPrintSlips(list,month);
   },
-  payPrintSheet(){
-    const month=payCurMonth(),team=temp.pyrTeam||"All";
+  payPrintSheet(mode){
+    const month=payCurMonth(),team=temp.pyrTeam||"All",hr12=mode==="hrs12";
     const w=window.open("","_blank","width=1100,height=750");if(!w){alert("Popup blocked!");return;}
-    w.document.write("<!DOCTYPE html><html><head><title>Payroll "+esc(month)+"</title><style>@page{size:A4 landscape;margin:8mm}@media print{.np{display:none!important}body{margin:0}}body{font-family:Arial;padding:14px;background:#fff}h2{text-align:center;color:#1a237e;margin:0 0 4px}.sub{text-align:center;font-size:13px;color:#555;margin-bottom:10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:4px 6px;font-size:11px;text-align:left}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{margin:5px;padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button><button class=\"btn\" style=\"background:#555\" onclick=\"window.close()\">✕ Close</button></div><h2>Jimit Pet LLP — Payroll</h2><div class=\"sub\">"+esc(payMonthName(month))+" · "+(team==="All"?"Sab teams":esc(team))+"</div>"+payTableHtml(month,team,false)+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
+    w.document.write("<!DOCTYPE html><html><head><title>Payroll "+esc(month)+"</title><style>@page{size:A4 landscape;margin:8mm}@media print{.np{display:none!important}body{margin:0}}body{font-family:Arial;padding:14px;background:#fff}h2{text-align:center;color:#1a237e;margin:0 0 4px}.sub{text-align:center;font-size:13px;color:#555;margin-bottom:10px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:4px 6px;font-size:11px;text-align:left}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{margin:5px;padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer;font-size:14px}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button><button class=\"btn\" style=\"background:#555\" onclick=\"window.close()\">✕ Close</button></div><h2>Jimit Pet LLP — Payroll</h2><div class=\"sub\">"+esc(payMonthName(month))+" · "+(team==="All"?"Sab teams":esc(team))+(hr12?" · Day = Total Hours ÷ 12":"")+"</div>"+payTableHtml(month,team,false,hr12?"hrs12":"")+"<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>");
     w.document.close();
   },
   payExportSheet(){
