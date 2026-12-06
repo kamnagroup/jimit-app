@@ -6915,15 +6915,6 @@ function payStatusHtml(date,team){
     <div style="font-size:12px;padding:6px 4px;line-height:1.7">${st.half.length?`<div><b style="color:#c62828">⚠️ Is date par adhuri (Out/In nahi):</b> ${names(st.half)}</div>`:""}<div><b>⬜ Is date par entry nahi:</b> ${names(st.none)}</div>
     ${inc.length?`<div style="margin-top:6px"><b style="color:#c62828">⚠️ Is mahine ki adhuri entries (date par click = wahan jao):</b><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">${inc.slice(0,40).map(function(x){return`<button class="btn btn-sm btn-secondary" onclick="App.paySetDate('${month}-${String(x.day).padStart(2,"0")}')">${dd(x)} · ${esc(x.w.name.split("(")[0].trim())} (${esc(x.i||"--")}–${esc(x.o||"--")})</button>`;}).join("")}${inc.length>40?`<span>… aur ${inc.length-40}</span>`:""}</div></div>`:""}</div></details>`;
 }
-// Home page ka card
-function payHomeCardHtml(){
-  if(!payCanEntry())return"";
-  const date=payLocalDate(),month=date.slice(0,7),d=paySumDailyData(month).rows[Number(date.slice(8,10))-1];
-  const st=payDayStatus(date,"All");
-  const t=function(k){return d.teams[k]?d.teams[k].p:0;};
-  return`<div class="stat-card" style="background:#ede7f6;cursor:pointer" onclick="App.switchTab('payEntry')"><div style="font-size:12px;color:#4527a0;font-weight:700">👷 Aaj ki Attendance</div><div style="font-size:28px;font-weight:800;color:#4527a0">${d.p} log</div><div style="font-size:11px;color:#666">${payHm(d.m)} hrs${st.half.length?` · <b style="color:#c62828">⚠️ ${st.half.length} adhuri</b>`:""} · Nepal ${t("Nepal")} / Company ${t("Company")} / Shivbhan ${t("Shivvan")}</div></div>`;
-}
-
 // ── Worker kis mahine se kis mahine tak dikhega: joinMonth (jis mahine jodha) se, leftMonth (jis mahine "Active = Nahi" kiya) se pehle tak ──
 function payMonthOf(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0");}
 function payHasData(w,month){const r=payFindRec(w.id,month);return !!(r&&((r.d&&Object.keys(r.d).length)||payNum(r.adv)||payNum(r.gate)));}
@@ -6970,6 +6961,14 @@ function payMins(i,o){
   const x=(+a[0])*60+(+a[1]),y=(+b[0])*60+(+b[1]);if(isNaN(x)||isNaN(y))return null;
   return y-x+(y<x?1440:0);
 }
+// Mahine ke total minute ka paid minute. Dec-2026 se naya rule: 0–10 min ka paisa nahi, 11–17→10, 18–27→20, 28–37→30, 38–47→40, 48–57→50, 58–59→poora 1 ghanta. Nov-2026 tak purana: nearest 10 min.
+const PAY_NEW_ROUND_FROM="2026-12";
+function payRoundMins(total,month){
+  if(String(month)<PAY_NEW_ROUND_FROM)return Math.round(total/10+1e-9)*10;
+  const h=Math.floor(total/60),m=total%60;let q;
+  if(m<=10)q=0;else if(m<=17)q=10;else if(m<=27)q=20;else if(m<=37)q=30;else if(m<=47)q=40;else if(m<=57)q=50;else q=60;
+  return h*60+q;
+}
 function payHm(m){m=Math.round(m);return Math.floor(m/60)+":"+String(m%60).padStart(2,"0");}
 function payUid(){payUid.n=(payUid.n||0)+1;return Date.now()*1000+(payUid.n%1000);}
 function payList(k){if(!Array.isArray(state[k]))state[k]=[];return state[k];}
@@ -7006,7 +7005,7 @@ function payCalc(w,month){
   const rec=payFindRec(w.id,month),ew=payEffW(w,month);
   let mins=0,days=0,pd=0;
   if(rec&&rec.d)for(const k in rec.d){const e=rec.d[k];const m=payMins(e&&e[0],e&&e[1]);if(m!=null){mins+=m;days++;if(m>0)pd++;}}
-  const rm=Math.round(mins/10+1e-9)*10;
+  const rm=payRoundMins(mins,month);
   const adv=rec?payNum(rec.adv):0,gate=rec?payNum(rec.gate):0;
   let gross=0,show=true;
   if(ew.type==="hourly")gross=payNum(ew.rate)*rm/720;
@@ -7084,7 +7083,6 @@ function renderPayEntryTab(){
     <div id="pyStatusBox">${payStatusHtml(date,team)}</div>
     <div style="font-size:12px;color:#555;margin-bottom:6px" title="Fill: tick wale ka apna default In/Out (naam ke neeche likha hota hai; nahi likha to ${PAY_FILL_IN}–${PAY_FILL_OUT}). Jo jaldi gaya / late aaya uska time haath se badal do. Sirf In ya sirf Out bhara ho to wo din present nahi ginta (⚠)."><b>⌨️ Tab</b> = agla naam, <b>Space</b> = ☑ tick/untick, phir ⚡ Fill · In/Out bharte hi auto-save${adm?` · Advance/Gatepass = poore mahine (${esc(payMonthName(month))}) ke`:""}</div>
     <div id="pyEntryBox"><table class="tbl" id="pyEntryTbl"><thead><tr style="background:#1a237e;color:#fff"><th><input type="checkbox" class="pyChk"${dis} title="Sab tick / untick" style="width:20px;height:20px;cursor:pointer" onclick="App.payTickAll(this.checked)"></th><th>#</th><th>Naam</th><th>In</th><th>Out</th><th>Hrs</th><th>Mahina (abhi tak)</th>${adm?"<th>Advance kata</th><th>Gatepass kata</th>":""}<th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>
-  <div class="card"><div class="card-title">📅 Daily Summary — ${esc(payMonthName(month))}</div><div class="card-body"><div id="pyDailySumBox">${paySumDailyHtml(month)}</div></div></div>
   <div class="card"><div class="card-title">🗓️ Mahine ka Grid — ${esc(payMonthName(month))} <span style="font-size:12px;font-weight:400">(din par click = us date ki entry)</span></div><div class="card-body"><div id="pyGridBox">${payGridHtml(month,team)}</div></div></div>`;
 }
 function payEntryHrsHtml(i,o){
@@ -7223,7 +7221,7 @@ function renderPayrollTab(){
       <button class="btn" style="background:#1565c0;color:#fff" title="Bank me upload karne layak file (naam, A/c, IFSC, amount)" onclick="App.payBankFile()">🏦 Bank File (Excel)</button>
     </div>
     <div style="font-size:13px;margin-bottom:8px">🏦 Bank: <b>${sp.b.n}</b> log · <b>${payFmt0(sp.b.amt)}</b> &nbsp;|&nbsp; 💵 Cash: <b>${sp.c.n}</b> log · <b>${payFmt0(sp.c.amt)}</b>${sp.miss?` &nbsp;|&nbsp; <span style="color:#c62828">⚠️ ${sp.miss} ka A/c ya IFSC nahi hai</span>`:""}</div>
-    <div style="font-size:12px;color:#555;margin-bottom:8px">Formula: mahine ke total hours (10 min round) × Rate ÷ 12. OT ka extra rate nahi. <b>Net Payable me paise nahi aate</b> (2000.90 → 2000). <b>Adv. baaki</b> lal ho to Advance tab me us advance ki entry nahi hai. Sirf-attendance / chhupe-rate wale worker ka amount yahan nahi dikhta.</div>
+    <div style="font-size:12px;color:#555;margin-bottom:8px">Formula: mahine ke total hours × Rate ÷ 12, OT ka extra rate nahi. <b>Minute ka rule (Dec-2026 se):</b> 0–10 min ka paisa nahi · 11–17→10 · 18–27→20 · 28–37→30 · 38–47→40 · 48–57→50 · 58+→1 ghanta (Nov-2026 tak purana nearest-10-min). <b>Net Payable me paise nahi aate</b> (2000.90 → 2000). <b>Adv. baaki</b> lal ho to Advance tab me us advance ki entry nahi hai. Sirf-attendance / chhupe-rate wale worker ka amount yahan nahi dikhta.</div>
     ${payTableHtml(month,team,true)}</div></div>`;
 }
 
@@ -7389,7 +7387,6 @@ const PayrollApp={
     const date=temp.pyrDate;if(!date)return;const month=date.slice(0,7);
     const box=document.getElementById("pyGridBox");
     if(box){const sc=box.firstElementChild,l=sc?sc.scrollLeft:0,t=sc?sc.scrollTop:0;box.innerHTML=payGridHtml(month,temp.pyrTeam||"All");const nw=box.firstElementChild;if(nw){nw.scrollLeft=l;nw.scrollTop=t;}}
-    const sb=document.getElementById("pyDailySumBox");if(sb)sb.innerHTML=paySumDailyHtml(month);
     const st=document.getElementById("pyStatusBox");if(st)st.innerHTML=payStatusHtml(date,temp.pyrTeam||"All");
   },
   payLiveRefresh(wid,skipGrid){
@@ -7830,7 +7827,6 @@ function renderHomeTab(){
     ${card("#ffebee","#b71c1c","⏰ MT Overdue PO",overdue.length,"delivery date nikal gayi","mtReport")}
     ${card("#fff8e1","#f57f17","🧂 Kam Stock Accessory",low.length,"minimum se neeche","minStock")}
     ${card("#f3e5f5","#6a1b9a","📭 Nill / 1 Cts Finish Goods",fgAll,"finish goods","pendingStock")}
-    ${payHomeCardHtml()}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px">
     <div class="card"><div class="card-title">🧂 Kam Stock Accessories <span style="font-weight:400;font-size:12px">(${low.length}) · A–Z</span></div><div class="card-body"><div style="max-height:420px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff;position:sticky;top:0;z-index:5"><th>Accessory</th><th style="text-align:right">Stock</th><th style="text-align:right">Minimum</th></tr></thead><tbody>${lowRows}</tbody></table></div></div></div>

@@ -1,6 +1,6 @@
-// Jimit Pet LLP — Service Worker  (v32 · 05-Dec-2026)
+// Jimit Pet LLP — Service Worker  (v33 · 06-Dec-2026)
 // Har naye release me CACHE ka naam badlo, tabhi sab devices par update aata hai.
-const CACHE = 'jpl-pwa-v32-20261205';
+const CACHE = 'jpl-pwa-v33-20261206';
 const CORE = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-180.png'];
 const CDN_HOSTS = ['cdnjs.cloudflare.com', 'cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 
