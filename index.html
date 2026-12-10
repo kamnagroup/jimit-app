@@ -2587,7 +2587,26 @@ function renderMtItemModal(){
 const MtItemModalApp={
   openMtItemModal(){temp.mtModalOpen=true;temp.mtModalEditId=null;_refreshModal();},
   closeMtItemModal(){temp.mtModalOpen=false;temp.mtModalEditId=null;_refreshModal();},
-  saveMtItem(){const d=document.getElementById("mtItemDesc").value.trim();if(!d){alert("Item Description required");return;}const entry={id:temp.mtModalEditId||uid(),itemDesc:d,division:document.getElementById("mtItemDivision").value,eanNo:document.getElementById("mtItemEan").value,pcsPerBox:document.getElementById("mtItemPcs").value,offerPrice:document.getElementById("mtItemOfferPrice").value,mrp:document.getElementById("mtItemMrp").value,basicPrice:document.getElementById("mtItemBasicPrice").value,gstRate:document.getElementById("mtItemGstRate").value,boxLen:document.getElementById("mtItemBoxLen").value,boxWid:document.getElementById("mtItemBoxWid").value,boxHt:document.getElementById("mtItemBoxHt").value};if(temp.mtModalEditId){state.mtItems=state.mtItems.map(i=>i.id===entry.id?entry:i);temp.mtModalEditId=null;}else state.mtItems.push(entry);persist("mt_items",state.mtItems);_refreshModal();},
+  saveMtItem(){const d=document.getElementById("mtItemDesc").value.trim();if(!d){alert("Item Description required");return;}const entry={id:temp.mtModalEditId||uid(),itemDesc:d,division:document.getElementById("mtItemDivision").value,eanNo:document.getElementById("mtItemEan").value,pcsPerBox:document.getElementById("mtItemPcs").value,offerPrice:document.getElementById("mtItemOfferPrice").value,mrp:document.getElementById("mtItemMrp").value,basicPrice:document.getElementById("mtItemBasicPrice").value,gstRate:document.getElementById("mtItemGstRate").value,boxLen:document.getElementById("mtItemBoxLen").value,boxWid:document.getElementById("mtItemBoxWid").value,boxHt:document.getElementById("mtItemBoxHt").value};let _renN=0;
+    if(temp.mtModalEditId){
+      const _old=state.mtItems.find(i=>i.id===entry.id);
+      if(_old&&String(_old.itemDesc)!==String(entry.itemDesc)){
+        // Naam badla: jo PO abhi pending hain (poora dispatch / cancel nahi hue) unki lines me bhi naya naam, taaki Division/Pending/Planner me naam mismatch na ho
+        try{
+          const dm=buildMtDispMap(),renLines=new Set();
+          state.mtPos.forEach(po=>{
+            const closed=!po.locked&&!po.manualFullDispatch&&(isMtPoDispatched(po.id,dm)||isMtPoFullyCancelled(po));
+            if(closed)return;
+            (po.items||[]).forEach(it=>{if(String(it.mtItemId)===String(entry.id)&&it.itemDesc!==entry.itemDesc){it.itemDesc=entry.itemDesc;renLines.add(String(it.id));_renN++;}});
+          });
+          if(renLines.size){(state.mtDispatches||[]).forEach(d=>(d.items||[]).forEach(di=>{if(renLines.has(String(di.poItemId))&&di.itemDesc!==entry.itemDesc)di.itemDesc=entry.itemDesc;}));}
+        }catch(e){console.error(e);}
+      }
+      state.mtItems=state.mtItems.map(i=>i.id===entry.id?entry:i);temp.mtModalEditId=null;
+    }else state.mtItems.push(entry);
+    persist("mt_items",state.mtItems);
+    if(_renN){persist("mt_pos",state.mtPos);persist("mt_dispatches",state.mtDispatches);try{showSyncPill("ok","✏️ Item ka naam "+_renN+" pending PO line me bhi badal gaya",4000);}catch(e){}}
+    _refreshModal();},
   addMtDivisionOption(){const v=prompt("Naya Division naam:");if(!v)return;const t=v.trim().toUpperCase();if(!t||state.mtDivisions.includes(t)){alert(t?"Already exists!":"Empty input");return;}state.mtDivisions.push(t);persist("mt_divisions",state.mtDivisions);const sel=document.getElementById("mtItemDivision");if(sel){const o=document.createElement("option");o.value=t;o.textContent=t;sel.appendChild(o);sel.value=t;}},
   editMtItem(id){temp.mtModalEditId=id;_refreshModal();},
   cancelEditMtItem(){temp.mtModalEditId=null;_refreshModal();},
@@ -2709,6 +2728,69 @@ function renderBomModal(){
   const listRows=state.bomMaster.map(b=>`<tr><td><b>${esc(b.productName)}</b></td><td>${b.batch?`<span class="badge" style="background:#c5cae9;color:#1a237e">${esc(b.batch)}</span>`:"—"}</td><td>${b.items.length} accessories</td><td><button class="btn btn-sm btn-primary" onclick="App.editBom(${b.id})">Edit</button> <button class="btn btn-sm btn-danger" onclick="App.deleteBom(${b.id})">Del</button></td></tr>`).join("")||`<tr><td colspan="4" style="text-align:center;color:#999;padding:16px">Koi BOM nahi banaya abhi</td></tr>`;
   return`<div class="modal-overlay" onclick="if(event.target===this)App.closeBomModal()"><div class="modal-box"><div class="modal-head"><span style="font-weight:700;font-size:16px">📐 BOM Master (Bill of Materials) — ${state.bomMaster.length}</span><button class="btn" style="background:rgba(255,255,255,.2)" onclick="App.closeBomModal()">✕ Close</button></div><div style="padding:24px"><div style="background:#f3f4ff;border:1px solid #c5cae9;border-radius:10px;padding:16px;margin-bottom:20px"><b style="color:#1a237e">${ed?"✏️ Edit BOM":"➕ Naya BOM Banao"}</b><div class="grid2" style="margin-top:12px"><div><label class="lbl">Product * <span style="font-weight:400;color:#888">(Item Master se)</span></label><select class="inp" id="bomProduct" ${ed?"disabled":""}><option value="">-- Select Product --</option>${itemMasterNames.map(p=>`<option value="${esc(p)}" ${ed&&ed.productName===p?"selected":""}>${esc(p)}</option>`).join("")}</select></div><div><label class="lbl">Batch <span style="font-weight:400;color:#888">(grouping ke liye — Inventory Stock mein filter hoga)</span></label><div style="display:flex;gap:6px"><select class="inp" id="bomBatch" style="flex:1;margin-bottom:0"><option value="">-- None --</option>${state.batchOptions.map(b=>`<option value="${esc(b)}" ${ed&&ed.batch===b?"selected":""}>${esc(b)}</option>`).join("")}</select><button class="btn btn-primary" style="width:36px;padding:0" onclick="App.addBatchOptionBom()">+</button></div></div></div><div style="margin-top:12px;background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 12px"><label class="lbl" style="margin-top:0">📋 BOM Copy — kisi dusre product ka BOM copy karo</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="inp" id="bomCopySrc" style="flex:1;min-width:220px;margin-bottom:0"><option value="">-- Copy karne ke liye BOM select karo --</option>${state.bomMaster.map(b=>`<option value="${b.id}">${esc(b.productName)}</option>`).join("")}</select><button class="btn" style="background:#f9a825;color:#fff" onclick="App.copyBomFrom()">📋 Copy</button></div><div style="font-size:11px;color:#888;margin-top:4px">Copy dabane par neeche ke saare accessories bhar jaayenge. Phir upar naya Product select karo, zaroorat ho to qty badlo aur Save BOM dabao.</div></div><div style="margin-top:14px"><label class="lbl">1 Box banane ke liye Accessories — ek saath 20 tak bhar sakte ho</label><div style="overflow-x:auto;max-height:380px;overflow-y:auto;border:1px solid #ddd;border-radius:8px"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff;position:sticky;top:0"><th>#</th><th>Accessory Name</th><th>Qty/Box</th><th>Unit</th></tr></thead><tbody>${accRows}</tbody></table></div></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="App.saveBom()">${ed?"✏️ Update BOM":"💾 Save BOM"}</button>${ed?`<button class="btn btn-secondary" onclick="App.cancelEditBom()">Cancel</button>`:""}</div></div><b style="font-size:13px;color:#1a237e">📋 Saved BOMs</b><table class="tbl" style="margin-top:8px"><thead><tr style="background:#1a237e;color:#fff"><th>Product</th><th>Batch</th><th>Accessories</th><th>Actions</th></tr></thead><tbody>${listRows}</tbody></table></div></div></div>`;
 }
+// ── 🔁 Accessory Replace (sirf is program ke liye; BOM Master nahi badalta) ──
+function plannerRecompute(mt){
+  const items=mt?temp.mtPlannerItems:temp.plannerItems,boms=mt?state.mtBomMaster:state.bomMaster;
+  const repl=(mt?temp.mtPlannerRepl:temp.plannerRepl)||{};
+  const accTotals={},missing=[];
+  (items||[]).forEach(pi=>{
+    const key=mt?pi.itemDesc:pi.productName;
+    const bom=boms.find(b=>b.productName===key);
+    if(!bom){missing.push(key);return;}
+    bom.items.forEach(acc=>{const n=repl[acc.name]||acc.name;accTotals[n]=(accTotals[n]||0)+Number(acc.qtyPerBox)*pi.qty;});
+  });
+  return{accTotals,missing};
+}
+function accReplOrigs(res,name){const r=(res&&res.repl)||{};return Object.keys(r).filter(o=>r[o]===name);}
+function accReplNote(res,name){const o=accReplOrigs(res,name);return o.length?`<div style="font-size:11px;color:#e65100;font-weight:700">🔁 BOM me tha: ${o.map(esc).join(", ")}</div>`:"";}
+function accReplBanner(res){const n=Object.keys((res&&res.repl)||{}).length;return n?`<div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:8px 12px;font-size:12px;color:#e65100;margin-top:8px">🔁 ${n} accessory replace ki gayi hai — ye sirf is program ke liye hai. Print me aur Approve par (store se minus) yahi replace wale naam aayenge. BOM Master nahi badla.</div>`:"";}
+function accReplBtns(mt,name){
+  if(isRO())return"<td></td>";
+  const o=accReplOrigs(mt?temp.mtPlannerResult:temp.plannerResult,name),j=esc(JSON.stringify(String(name))),m=mt?1:0;
+  return`<td style="white-space:nowrap"><button class="btn btn-sm" style="background:#6a1b9a;color:#fff" onclick="App.openAccReplace(${m},${j})" title="Is accessory ki jagah store ka koi aur item lo">🔁 Replace</button>${o.length?` <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.undoAccReplace(${m},${j})" title="BOM wala item wapas">↩️ BOM</button>`:""}</td>`;
+}
+function accReplApply(mt){
+  const res=mt?temp.mtPlannerResult:temp.plannerResult;if(!res)return;
+  const r=plannerRecompute(mt),repl=(mt?temp.mtPlannerRepl:temp.plannerRepl)||{};
+  res.accTotals=r.accTotals;res.missing=r.missing;res.repl=Object.assign({},repl);
+  if(!res.wastage)res.wastage={};if(!res.perBoxQty)res.perBoxQty={};
+  renderTabContent();
+}
+const AccReplApp={
+  openAccReplace(mt,name){
+    temp.repTarget={mt:!!mt,name:name};
+    const old=document.getElementById("repDlg");if(old)old.remove();
+    const names=getAllStoreItemNames().slice().sort((a,b)=>String(a).localeCompare(String(b)));
+    const d=document.createElement("div");d.id="repDlg";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px";
+    d.innerHTML='<div style="background:#fff;border-radius:12px;max-width:460px;width:100%;padding:16px"><div style="font-size:16px;font-weight:800;color:#6a1b9a;margin-bottom:6px">🔁 Accessory Replace</div><div style="font-size:13px;margin-bottom:10px"><b>'+esc(name)+'</b> ki jagah is program me kaunsa store item lena hai?<br><span style="color:#777;font-size:12px">Sirf is program ke liye. Print me aur Approve par yahi naya item aayega. BOM Master nahi badlega.</span></div><input class="inp" id="repInp" list="repList" placeholder="Store item ka naam type karo / chuno" autocomplete="off" onkeydown="if(event.key===\'Enter\')App.doAccReplace()"><datalist id="repList">'+names.map(n=>'<option value="'+esc(n)+'">').join("")+'</datalist><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn btn-secondary" onclick="App.closeAccReplace()">Cancel</button><button class="btn" style="background:#6a1b9a;color:#fff" onclick="App.doAccReplace()">🔁 Replace karo</button></div></div>';
+    document.body.appendChild(d);setTimeout(()=>{const i=document.getElementById("repInp");if(i)i.focus();},50);
+  },
+  closeAccReplace(){const d=document.getElementById("repDlg");if(d)d.remove();},
+  doAccReplace(){
+    const t=temp.repTarget;if(!t)return;
+    const v=((document.getElementById("repInp")||{}).value||"").trim();
+    if(!v){alert("Store item ka naam chuno");return;}
+    const hit=getAllStoreItemNames().find(n=>normItemKey(n)===normItemKey(v));
+    if(!hit){alert("⚠️ \""+v+"\" Store me nahi mila.\n\nList me se chuno, taaki naam mismatch na ho.");return;}
+    const rk=t.mt?"mtPlannerRepl":"plannerRepl",rsk=t.mt?"mtPlannerResult":"plannerResult";
+    const res=temp[rsk];if(!res){App.closeAccReplace();return;}
+    if(hit===t.name){App.closeAccReplace();return;}
+    if(!temp[rk])temp[rk]={};
+    const repl=temp[rk],origs=Object.keys(repl).filter(o=>repl[o]===t.name);
+    if(origs.length)origs.forEach(o=>{repl[o]=hit;});else repl[t.name]=hit;
+    Object.keys(repl).forEach(o=>{if(repl[o]===o)delete repl[o];});
+    if(!res.wastage)res.wastage={};if(!res.perBoxQty)res.perBoxQty={};
+    if(res.wastage[hit]===undefined&&res.wastage[t.name]!==undefined)res.wastage[hit]=res.wastage[t.name];
+    if(res.perBoxQty[hit]===undefined&&res.perBoxQty[t.name]!==undefined)res.perBoxQty[hit]=res.perBoxQty[t.name];
+    App.closeAccReplace();accReplApply(t.mt);
+  },
+  undoAccReplace(mt,name){
+    const rk=mt?"mtPlannerRepl":"plannerRepl",repl=temp[rk]||{};
+    Object.keys(repl).filter(o=>repl[o]===name).forEach(o=>{delete repl[o];});
+    accReplApply(!!mt);
+  }
+};
+
 function renderPlannerTab(){
   if(!temp.plannerItems)temp.plannerItems=[];
   const vals=OrderVsAvailableApp._ovaAgg("","");
@@ -2759,10 +2841,10 @@ function plannerResultHtml(){
     const boxQty=pbq>0?Math.ceil(final/pbq):null;
     const stock=getStoreStock(name);
     const ok=stock>=final;
-    return`<tr><td><b>${esc(name)}</b> <span class="badge" style="background:#e0e0e0;color:#555">${esc(unit)}</span></td><td style="font-weight:700;color:#1565c0">${need} ${esc(unit)}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final} ${esc(unit)}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updatePerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock} ${esc(unit)}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100} ${esc(unit)}</span>`}</td></tr>`;
+    return`<tr><td><b>${esc(name)}</b> <span class="badge" style="background:#e0e0e0;color:#555">${esc(unit)}</span>${accReplNote(res,name)}</td><td style="font-weight:700;color:#1565c0">${need} ${esc(unit)}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final} ${esc(unit)}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updatePerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock} ${esc(unit)}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100} ${esc(unit)}</span>`}</td>${accReplBtns(false,name)}</tr>`;
   }).join("");
   const missingHtml=res.missing.length?`<div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px 14px;font-size:12px;color:#c62828;margin-top:12px">⚠️ In items ka BOM set nahi hai, inki calculation shamil nahi hui: ${res.missing.map(esc).join(", ")}</div>`:"";
-  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div><table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th></tr></thead><tbody>${rows||`<tr><td colspan="8" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
+  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
 }
 function renderLotReportModal(){
   if(!temp.lotReportProgramId)return"";
@@ -2922,17 +3004,12 @@ const PlannerApp={
   updatePlannerInner(idx,val){const inner=Number(val)||0;const item=temp.plannerItems[idx];item.perCtsInner=inner;if(inner>0&&item.shortQty>0)item.qty=Math.round(item.shortQty*inner*100)/100;temp.plannerResult=null;renderTabContent();},
   updatePlannerQty(idx,val){const q=Number(val);if(!q||q<=0){alert("Sahi Qty daalo");renderTabContent();return;}temp.plannerItems[idx].qty=q;temp.plannerResult=null;},
   removePlannerItem(idx){temp.plannerItems.splice(idx,1);temp.plannerResult=null;renderTabContent();},
-  clearPlanner(){if(!confirm("Poora plan clear karna hai?"))return;temp.plannerItems=[];temp.plannerResult=null;temp.plannerNote="";temp.plannerRequiredDate="";renderTabContent();},
+  clearPlanner(){if(!confirm("Poora plan clear karna hai?"))return;temp.plannerItems=[];temp.plannerResult=null;temp.plannerRepl={};temp.plannerNote="";temp.plannerRequiredDate="";renderTabContent();},
   planProduction(){
-    const accTotals={};const missing=[];
-    temp.plannerItems.forEach(pi=>{
-      const bom=state.bomMaster.find(b=>b.productName===pi.productName);
-      if(!bom){missing.push(pi.productName);return;}
-      bom.items.forEach(acc=>{accTotals[acc.name]=(accTotals[acc.name]||0)+Number(acc.qtyPerBox)*pi.qty;});
-    });
+    const {accTotals,missing}=plannerRecompute(false);
     const oldWastage=(temp.plannerResult&&temp.plannerResult.wastage)||{};
     const oldPerBox=(temp.plannerResult&&temp.plannerResult.perBoxQty)||{};
-    temp.plannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox};
+    temp.plannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.plannerRepl||{})};
     renderTabContent();
   },
   updateWastagePct(name,val){
@@ -2955,7 +3032,7 @@ const PlannerApp={
     if(temp.editProgramId){state.productionPlans=state.productionPlans.map(p=>p.id===entry.id?entry:p);temp.editProgramId=null;}else state.productionPlans.push(entry);
     persist("production_plans",state.productionPlans);
     alert(`✅ Program ${entry.programNo} save ho gaya (Pending — Approve karne par hi stock kategi)`);
-    temp.plannerItems=[];temp.plannerResult=null;
+    temp.plannerItems=[];temp.plannerResult=null;temp.plannerRepl={};
     renderTabContent();
   },
   approveProgram(id){
@@ -2988,7 +3065,7 @@ const PlannerApp={
   editProgram(id){
     const p=state.productionPlans.find(x=>x.id===id);if(!p){alert("Program nahi mila");return;}
     temp.plannerItems=JSON.parse(JSON.stringify(p.items));
-    temp.plannerResult=JSON.parse(JSON.stringify(p.result));temp.plannerNote=p.note||"";temp.plannerRequiredDate=p.requiredDate||"";
+    temp.plannerResult=JSON.parse(JSON.stringify(p.result));temp.plannerRepl=JSON.parse(JSON.stringify((p.result&&p.result.repl)||{}));temp.plannerNote=p.note||"";temp.plannerRequiredDate=p.requiredDate||"";
     temp.editProgramId=id;
     renderTabContent();window.scrollTo(0,0);
   },
@@ -3509,10 +3586,10 @@ function mtPlannerResultHtml(){
     const boxQty=pbq>0?Math.ceil(final/pbq):null;
     const stock=getStoreStock(name);
     const ok=stock>=final;
-    return`<tr><td><b>${esc(name)}</b></td><td style="font-weight:700;color:#1565c0">${need}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateMtWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updateMtPerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100}</span>`}</td></tr>`;
+    return`<tr><td><b>${esc(name)}</b>${accReplNote(res,name)}</td><td style="font-weight:700;color:#1565c0">${need}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateMtWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updateMtPerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100}</span>`}</td>${accReplBtns(true,name)}</tr>`;
   }).join("");
   const missingHtml=res.missing.length?`<div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px 14px;font-size:12px;color:#c62828;margin-top:12px">⚠️ In items ka MT BOM set nahi hai, inki calculation shamil nahi hui: ${res.missing.map(esc).join(", ")}</div>`:"";
-  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div><table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th></tr></thead><tbody>${rows||`<tr><td colspan="8" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
+  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
 }
 const MtPlannerApp={
   loadMtPlannerFromPo(){
@@ -3581,17 +3658,12 @@ const MtPlannerApp={
   addMtPlannerItem(){const it=document.getElementById("mtPlannerItem").value;const qty=Number(document.getElementById("mtPlannerQty").value);if(!it){alert("Item select karo");return;}if(!qty||qty<=0){alert("Sahi Qty daalo");return;}const sel=document.getElementById("mtPlannerItem");const opt=sel.options[sel.selectedIndex];const shortQty=opt?Number(opt.dataset.short||0):0;if(!temp.mtPlannerItems)temp.mtPlannerItems=[];temp.mtPlannerItems.push({itemDesc:it,qty,shortQty:Math.round(shortQty*100)/100});temp.mtPlannerResult=null;renderTabContent();},
   updateMtPlannerQty(idx,val){const q=Number(val);if(!q||q<=0){alert("Sahi Qty daalo");renderTabContent();return;}temp.mtPlannerItems[idx].qty=q;temp.mtPlannerResult=null;},
   removeMtPlannerItem(idx){temp.mtPlannerItems.splice(idx,1);temp.mtPlannerResult=null;renderTabContent();},
-  clearMtPlanner(){if(!confirm("Poora plan clear karna hai?"))return;temp.mtPlannerItems=[];temp.mtPlannerResult=null;temp.mtPlannerRequiredDate="";temp.mtPlannerNote="";temp.mtPlannerLoadedFromPoNo=null;renderTabContent();},
+  clearMtPlanner(){if(!confirm("Poora plan clear karna hai?"))return;temp.mtPlannerItems=[];temp.mtPlannerResult=null;temp.mtPlannerRepl={};temp.mtPlannerRequiredDate="";temp.mtPlannerNote="";temp.mtPlannerLoadedFromPoNo=null;renderTabContent();},
   mtPlanProduction(){
-    const accTotals={};const missing=[];
-    temp.mtPlannerItems.forEach(pi=>{
-      const bom=state.mtBomMaster.find(b=>b.productName===pi.itemDesc);
-      if(!bom){missing.push(pi.itemDesc);return;}
-      bom.items.forEach(acc=>{accTotals[acc.name]=(accTotals[acc.name]||0)+Number(acc.qtyPerBox)*pi.qty;});
-    });
+    const {accTotals,missing}=plannerRecompute(true);
     const oldWastage=(temp.mtPlannerResult&&temp.mtPlannerResult.wastage)||{};
     const oldPerBox=(temp.mtPlannerResult&&temp.mtPlannerResult.perBoxQty)||{};
-    temp.mtPlannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox};
+    temp.mtPlannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.mtPlannerRepl||{})};
     renderTabContent();
   },
   updateMtPerBoxQty(name,val){
@@ -3614,13 +3686,13 @@ const MtPlannerApp={
     if(temp.editMtProgramId){state.mtProductionPlans=state.mtProductionPlans.map(p=>p.id===entry.id?entry:p);temp.editMtProgramId=null;}else state.mtProductionPlans.push(entry);
     persist("mt_production_plans",state.mtProductionPlans);
     alert(`✅ Program ${entry.programNo} save ho gaya (Pending — Approve karne par hi stock kategi)`);
-    temp.mtPlannerItems=[];temp.mtPlannerResult=null;temp.mtPlannerLoadedFromPoNo=null;
+    temp.mtPlannerItems=[];temp.mtPlannerResult=null;temp.mtPlannerRepl={};temp.mtPlannerLoadedFromPoNo=null;
     renderTabContent();
   },
   editMtProgram(id){
     const p=state.mtProductionPlans.find(x=>x.id===id);if(!p){alert("Program nahi mila");return;}
     temp.mtPlannerItems=JSON.parse(JSON.stringify(p.items));
-    temp.mtPlannerResult=JSON.parse(JSON.stringify(p.result));temp.mtPlannerRequiredDate=p.requiredDate||"";temp.mtPlannerNote=p.note||"";
+    temp.mtPlannerResult=JSON.parse(JSON.stringify(p.result));temp.mtPlannerRepl=JSON.parse(JSON.stringify((p.result&&p.result.repl)||{}));temp.mtPlannerRequiredDate=p.requiredDate||"";temp.mtPlannerNote=p.note||"";
     temp.editMtProgramId=id;
     renderTabContent();window.scrollTo(0,0);
   },
@@ -7931,6 +8003,7 @@ const ProgramStockApp={
   }
 };
 Object.assign(App,ProgramStockApp);
+Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
 function getMinStock(name){const it=(state.storeItems||[]).find(i=>i.name===name&&Number(i.minStock)>0);return it?Number(it.minStock):10;}
 function mtrDaysBetween(a,b){return Math.round((new Date(a)-new Date(b))/86400000);}
@@ -7977,6 +8050,12 @@ function renderHomeTab(){
   const td=state.dispatches.filter(d=>d.date===today);
   const tdMt=state.mtDispatches.filter(d=>d.date===today);
   const pendPos=new Set(getPendingOrderRows().map(r=>r.poNo)).size;
+  let pendMtPos=0;try{pendMtPos=new Set(getMtPendingRows().map(r=>r.poNo)).size;}catch(e){}
+  const _cnt=(arr,f)=>(arr||[]).filter(f).length;
+  const plGen=_cnt(state.productionPlans,p=>p.date===today),plMt=_cnt(state.mtProductionPlans,p=>p.date===today),plMould=_cnt(state.mouldPrograms,p=>p.date===today);
+  const grnToday=_cnt(state.grns,g=>g.kind==="purchase"&&g.date===today);
+  const issueToday=_cnt(state.grns,g=>g.kind==="internal_issue"&&g.date===today);
+  const rgpToday=_cnt(state.storeGatePasses,g=>g.type==="returnable"&&g.date===today),nrgpToday=_cnt(state.storeGatePasses,g=>g.type==="nonreturnable"&&g.date===today);
   const overdue=getMtOverdueList();
   const low=getAllStoreItemNames().map(n=>({name:n,stock:getStoreStock(n),min:getMinStock(n)})).filter(r=>r.stock<r.min).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   let fg=getFinishGoodsLowList();
@@ -7986,6 +8065,7 @@ function renderHomeTab(){
   if(temp.homeFgCat)fg=fg.filter(r=>temp.homeFgCat==="__none"?!r.category:r.category===temp.homeFgCat);
   fg.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   const card=(bg,fgc,title,val,sub,tab)=>`<div class="stat-card" style="background:${bg};${tab&&can(tab)?"":"cursor:default"}" ${tab&&can(tab)?`onclick="App.switchTab('${tab}')"`:""}><div style="font-size:12px;color:${fgc};font-weight:700">${title}</div><div style="font-size:28px;font-weight:800;color:${fgc}">${val}</div><div style="font-size:11px;color:#666">${sub}</div></div>`;
+  const cardL=(bg,fgc,title,lines,tab,totalLabel)=>{const tot=lines.reduce((a,l)=>a+(Number(l[1])||0),0);return`<div class="stat-card" style="background:${bg};${tab&&can(tab)?"":"cursor:default"}" ${tab&&can(tab)?`onclick="App.switchTab('${tab}')"`:""}><div style="font-size:12px;color:${fgc};font-weight:700">${title}</div>${lines.map(l=>`<div style="display:flex;justify-content:space-between;font-size:13px;color:#444;margin-top:3px"><span>${l[0]}</span><b style="color:${fgc}">${l[1]}</b></div>`).join("")}<div style="display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid rgba(0,0,0,.12);margin-top:6px;padding-top:4px"><span style="font-size:11px;color:#666">${totalLabel||"Total"}</span><span style="font-size:24px;font-weight:800;color:${fgc}">${tot}</span></div></div>`;};
   const lowRows=low.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td style="text-align:right;font-weight:700;color:${r.stock<=0?"#c62828":"#e65100"}">${esc(r.stock)}</td><td style="text-align:right">${esc(r.min)}</td></tr>`).join("")||`<tr><td colspan="3" style="text-align:center;color:#2e7d32;padding:14px">✅ Koi accessory kam stock me nahi hai</td></tr>`;
   const ovRows=overdue.slice(0,10).map(p=>`<tr><td><b>${esc(p.poNo)}</b></td><td>${esc(p.dc)}</td><td style="text-align:right">${esc(fmtDate(p.deliveryDate))}</td><td style="text-align:center"><span class="badge" style="background:#b71c1c">${Math.abs(p.days)} din</span></td><td style="text-align:right">${Math.round(p.pendBox)}</td></tr>`).join("")||`<tr><td colspan="5" style="text-align:center;color:#2e7d32;padding:14px">✅ Koi overdue MT PO nahi hai</td></tr>`;
   const fgRows=fg.map(r=>`<tr><td><b>${esc(r.name)}</b></td><td style="text-align:center;font-weight:800;color:${r.cts===0?"#c62828":"#e65100"}">${r.cts===0?"Nill":"1 Cts"}</td><td style="text-align:right;font-weight:700;color:${r.pend>0?"#1565c0":"#999"}">${r.pend>0?r.pend+" Cts":"—"}</td></tr>`).join("")||`<tr><td colspan="3" style="text-align:center;color:#999;padding:14px">Koi item nahi mila</td></tr>`;
@@ -7993,10 +8073,14 @@ function renderHomeTab(){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px">
     ${card("#e8f5e9","#2e7d32","📦 Aaj ki Packing",tpCtn+" Ctn",tp.length+" entries","packing")}
     ${card("#e3f2fd","#1565c0","🚚 Aaj ka Dispatch",td.length+tdMt.length,"General "+td.length+" + MT "+tdMt.length+" challan","dispatchRegister")}
-    ${card("#fff3e0","#e65100","⏳ Pending PO",pendPos,"General pending orders","pendingOrder")}
+    ${cardL("#fff3e0","#e65100","⏳ Pending PO",[["General PO",pendPos],["MT PO",pendMtPos]],"pendingOrder","Total PO")}
     ${card("#ffebee","#b71c1c","⏰ MT Overdue PO",overdue.length,"delivery date nikal gayi","mtReport")}
     ${card("#fff8e1","#f57f17","🧂 Kam Stock Accessory",low.length,"minimum se neeche","minStock")}
     ${card("#f3e5f5","#6a1b9a","📭 Nill / 1 Cts Finish Goods",fgAll,"finish goods","pendingStock")}
+    ${cardL("#e0f2f1","#00695c","🗓️ Aaj ka Program Plan",[["MT Planner",plMt],["General Planner",plGen],["Moulding Planner",plMould]],"planner","Total Plan")}
+    ${card("#e8eaf6","#283593","📥 Aaj ka GRN",grnToday,"store se aaya maal (GRN)","store")}
+    ${card("#fce4ec","#ad1457","📤 Aaj ka Issue",issueToday,"store se internal issue","store")}
+    ${cardL("#efebe9","#4e342e","🚪 Aaj ka RGP / NRGP",[["Returnable (RGP)",rgpToday],["Non-Returnable (NRGP)",nrgpToday]],"store","Total Gate Pass")}
   </div>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px">
     <div class="card"><div class="card-title">🧂 Kam Stock Accessories <span style="font-weight:400;font-size:12px">(${low.length}) · A–Z</span></div><div class="card-body"><div style="max-height:420px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff;position:sticky;top:0;z-index:5"><th>Accessory</th><th style="text-align:right">Stock</th><th style="text-align:right">Minimum</th></tr></thead><tbody>${lowRows}</tbody></table></div></div></div>
