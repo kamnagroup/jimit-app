@@ -318,6 +318,22 @@ const genLotNo = ()=>{const n=state.productionPlans.length?Math.max(...state.pro
 const genGrnNo = ()=>{const n=state.grns.filter(g=>g.kind==="purchase").length?Math.max(...state.grns.filter(g=>g.kind==="purchase").map(x=>Number(String(x.grnNo||"").replace(/\D/g,""))||0))+1:1;return"GRN-"+String(n).padStart(4,"0");};
 const genReturnNo = ()=>{const n=state.grns.filter(g=>g.kind==="return").length?Math.max(...state.grns.filter(g=>g.kind==="return").map(x=>Number(String(x.grnNo||"").replace(/\D/g,""))||0))+1:1;return"RET-"+String(n).padStart(4,"0");};
 function getStoreStock(itemName){return Math.round((_stkInfo().bal[itemName]||0)*100)/100;}
+// ── 3 qty format: Pcs/Nos/Pkt (count) · Kgs (weight) · Box/Bag/Bundle (pack). Koi bhi 1 ya zyada bhar sakte ho ──
+function getStoreFmt(n){
+  const c=_stkInfo(),r2=x=>Math.round((x||0)*100)/100;
+  const showKg=!!c.ukg[n],showPk=!!c.upk[n],showPcs=!!c.upc[n]||(!showKg&&!showPk);
+  return{pcs:r2(c.bal[n]),kg:r2(c.balKg[n]),pk:r2(c.balPk[n]),showPcs,showKg,showPk};
+}
+function getStorePrimary(n){const f=getStoreFmt(n);return f.showPcs?f.pcs:(f.showKg?f.kg:f.pk);}
+function qtyFmtParts(o){const a=[],q=Number(o.qty)||0,k=Number(o.qtyKg)||0,p=Number(o.qtyPk)||0;if(q)a.push(q+" Pcs");if(k)a.push(k+" Kg");if(p)a.push(p+" Pack");return a;}
+function fmtQ(o){const q=Number(o.qty)||0,k=Number(o.qtyKg)||0,p=Number(o.qtyPk)||0;if(q&&!k&&!p)return String(q);const a=qtyFmtParts(o);return a.length?a.join(" · "):"0";}
+function primQ(o){return(Number(o.qty)||0)||(Number(o.qtyKg)||0)||(Number(o.qtyPk)||0);}
+function stockFmtHtml(r){
+  const f=r.fmt||getStoreFmt(r.name),a=[];
+  if(f.showPcs)a.push([f.pcs,"Pcs"]);if(f.showKg)a.push([f.kg,"Kg"]);if(f.showPk)a.push([f.pk,"Pack"]);
+  if(a.length===1&&f.showPcs)return esc(f.pcs);
+  return a.map(x=>"<div>"+esc(x[0])+' <span style="font-size:10px;font-weight:600;color:#666">'+x[1]+"</span></div>").join("");
+}
 function getAllStoreItemNames(){
   const names=new Set();
   // v16: naam sirf Store se aate hain (Store Item Master + GRN/Internal/Manual entries). BOM aur planner ki Plan Out entries naam nahi banati.
@@ -610,14 +626,19 @@ function _stkInfo(){
   const led=state.storeLedger||[],c=_stkC;
   if(c&&c.ref===led&&c.len===led.length&&c.last===led[led.length-1])return c;
   const bal=Object.create(null),loc=Object.create(null),sup=Object.create(null),lt=Object.create(null),st=Object.create(null);
+  const balKg=Object.create(null),balPk=Object.create(null),upc=Object.create(null),ukg=Object.create(null),upk=Object.create(null);
   led.forEach(l=>{
     if(!l)return;
     const q=Number(l.qty||0),n=l.itemName,t=l._ts||0;
-    bal[n]=(bal[n]||0)+((l.type==="plan_out"||l.type==="internal_issue")?-q:q);
+    const _sg=(l.type==="plan_out"||l.type==="internal_issue")?-1:1;
+    bal[n]=(bal[n]||0)+_sg*q;
+    if(l.qtyKg){balKg[n]=(balKg[n]||0)+_sg*Number(l.qtyKg||0);ukg[n]=1;}
+    if(l.qtyPk){balPk[n]=(balPk[n]||0)+_sg*Number(l.qtyPk||0);upk[n]=1;}
+    if(q!==0)upc[n]=1;
     if((l.type==="grn_in"||l.type==="return_in")&&l.location&&t>=(lt[n]===undefined?-1:lt[n])){loc[n]=l.location;lt[n]=t;}
     if(l.type==="grn_in"&&l.party&&t>=(st[n]===undefined?-1:st[n])){sup[n]=l.party;st[n]=t;}
   });
-  _stkC={ref:led,len:led.length,last:led[led.length-1],bal,loc,sup};
+  _stkC={ref:led,len:led.length,last:led[led.length-1],bal,loc,sup,balKg,balPk,upc,ukg,upk};
   setTimeout(()=>{_stkC=null;},0);
   return _stkC;
 }
@@ -659,7 +680,7 @@ function invItemCard(r){
   const f=(a,b)=>'<div><div style="font-size:12px;color:#555">'+a+'</div>'+b+'</div>';
   return '<div style="display:flex;gap:22px;flex-wrap:wrap;align-items:center;background:#f3f4ff;border:1px solid #c5cae9;border-radius:10px;padding:12px 16px;margin-bottom:12px">'
    +f("Item",'<div style="font-weight:800;font-size:16px">'+esc(r.name)+'</div>')
-   +f("Current Stock",'<div style="font-weight:800;font-size:26px;color:'+col+'">'+esc(r.stock)+'</div>')
+   +f("Current Stock",'<div style="font-weight:800;font-size:26px;color:'+col+'">'+(r.fmt?stockFmtHtml(r):esc(r.stock))+'</div>')
    +f("Minimum","<b>"+esc(mn)+"</b>")+f("Location","<b>"+(esc(r.location)||"—")+"</b>")+f("Last Supplier","<b>"+(esc(r.supplier)||"—")+"</b>")+'</div>';
 }
 // ── EXPORT: Excel / CSV / Print / PDF (ek hi jagah se sab reports ke liye) ──
@@ -878,7 +899,7 @@ function purchaseReportData(f,t){
   (state.grns||[]).filter(function(g){return g.kind==="purchase"&&(!f||g.date>=f)&&(!t||g.date<=t);}).forEach(function(g){
     const sn=g.supplier||"(Supplier nahi)";
     (g.items||[]).forEach(function(i){
-      const q=Number(i.qty)||0,r=Number(i.rate)||0,amt=q*r;
+      const q=primQ(i),r=Number(i.rate)||0,amt=q*r;
       const S=sup[sn]=sup[sn]||{name:sn,grns:new Set(),qty:0,amt:0,noRate:0};S.grns.add(g.grnNo);S.qty+=q;S.amt+=amt;if(!r)S.noRate++;
       const I=item[i.name]=item[i.name]||{name:i.name,qty:0,amt:0,rq:0};I.qty+=q;I.amt+=amt;if(r)I.rq+=q;
     });
@@ -894,7 +915,7 @@ function _prInner(){
   <table class="tbl"><thead>${th(["Supplier","GRN","Total Qty","Amount (₹)","Bina rate wali lines"])}</thead><tbody>${d.sup.map(function(x){return`<tr><td><b>${esc(x.name)}</b></td><td>${x.grns.size}</td><td style="text-align:right">${x.qty}</td><td style="text-align:right;font-weight:700">${_inr(x.amt)}</td><td style="text-align:center;color:${x.noRate?"#e65100":"#999"}">${x.noRate||"—"}</td></tr>`;}).join("")||`<tr><td colspan="5" style="text-align:center;color:#999">Is period me koi purchase nahi</td></tr>`}</tbody></table>
   <div style="font-weight:700;margin:14px 0 6px">📦 Item-wise <span style="margin-left:8px">${reportBtns("pur_item")}</span></div>
   <div style="max-height:300px;overflow:auto"><table class="tbl"><thead>${th(["Item","Total Qty","Avg Rate","Amount (₹)"])}</thead><tbody>${d.item.map(function(x){return`<tr><td><b>${esc(x.name)}</b></td><td style="text-align:right">${x.qty}</td><td style="text-align:right">${x.rq?_inr(x.amt/x.rq):"—"}</td><td style="text-align:right;font-weight:700">${_inr(x.amt)}</td></tr>`;}).join("")}</tbody></table></div>
-  <div style="font-size:11px;color:#888;margin-top:8px">Amount sirf un lines ka hai jinme GRN me Rate bhara tha.</div>`;
+  <div style="font-size:11px;color:#888;margin-top:8px">Amount sirf un lines ka hai jinme GRN me Rate bhara tha. Rate us qty par lagti hai jo pehle bhari ho (Pcs, nahi to Kgs, nahi to Box/Bag/Bundle).</div>`;
 }
 // ── PENDING PROGRAMS ki accessories zaroorat (Purchase List ke liye) ──
 function pendingProgramNeed(){
@@ -1664,7 +1685,7 @@ const AUTO_PLANNING_ENABLED=false;function checkGeneralPlannerAutoTrigger(){if(!
         const autoQty=boxesPerCtn>0?Math.round(cartonsToProduce*boxesPerCtn*100)/100:cartonsToProduce;
         const autoItems=[{productName,qty:autoQty,shortQty:cartonsToProduce,perCtsInner:boxesPerCtn||0}];
         const{accTotals,missing}=computeGeneralBomTotals(autoItems);
-        const planEntry={id:uid(),programNo:genProgramNo(),lotNo:genLotNo(),requiredDate:"",date:todayStr(),items:autoItems,result:{accTotals,missing,wastage:{},perBoxQty:{}},status:"pending",savedAt:nowStr(),savedBy:state.currentUser.name,_ts:Date.now(),autoTrigger:true};
+        const planEntry={id:uid(),programNo:genProgramNo(),lotNo:genLotNo(),requiredDate:"",date:todayStr(),items:autoItems,result:{accTotals,missing,wastage:{},perBoxQty:accPerBoxFor(accTotals)},status:"pending",savedAt:nowStr(),savedBy:state.currentUser.name,_ts:Date.now(),autoTrigger:true};
         state.productionPlans.push(planEntry);
         persist("production_plans",state.productionPlans);
         if(isEmailConfigured()){
@@ -1984,7 +2005,7 @@ const ItemMasterApp={
     let ean=((document.getElementById("imEan")||{}).value||"").replace(/\s/g,"");if(/^\d{12}$/.test(ean))ean+=eanCheck12(ean);
     if(ean&&!eanValid(ean)){alert("⚠️ EAN 13 digit ka sahi number hona chahiye (last digit check-digit hai). Khali chhodoge to auto ban jayega.");return;}
     if(ean&&(state.itemMaster||[]).some(i=>i.ean===ean&&i.id!==temp.itemMasterEditId)){alert("⚠️ Ye EAN kisi aur item ko pehle se diya hua hai.");return;}
-    const prevEan=(state.itemMaster.find(i=>i.id===temp.itemMasterEditId)||{}).ean;const entry={id:temp.itemMasterEditId||uid(),name,batch:document.getElementById("imBatch").value,category:document.getElementById("imCat").value,qtyType:document.getElementById("imQtyType").value,qtyPerCarton:document.getElementById("imQtyPer").value,unit:document.getElementById("imUnit").value,boxesPerCarton:document.getElementById("imBoxesPerCtn").value,ean:ean||prevEan||nextEan()};if(temp.itemMasterEditId){state.itemMaster=state.itemMaster.map(i=>i.id===entry.id?entry:i);temp.itemMasterEditId=null;}else state.itemMaster.push(entry);persist("item_master",state.itemMaster);_refreshModal();setTimeout(registerAC,0);},
+    const prevEan=(state.itemMaster.find(i=>i.id===temp.itemMasterEditId)||{}).ean;const entry={id:temp.itemMasterEditId||uid(),name,batch:document.getElementById("imBatch").value,category:document.getElementById("imCat").value,qtyType:document.getElementById("imQtyType").value,qtyPerCarton:document.getElementById("imQtyPer").value,unit:document.getElementById("imUnit").value,boxesPerCarton:document.getElementById("imBoxesPerCtn").value,ean:ean||prevEan||nextEan()};{const _oldIm=temp.itemMasterEditId?state.itemMaster.find(i=>i.id===temp.itemMasterEditId):null;if(_oldIm&&_oldIm.name!==entry.name){if(!genItemRenameCascade(_oldIm.name,entry.name,entry.id))return;}}if(temp.itemMasterEditId){state.itemMaster=state.itemMaster.map(i=>i.id===entry.id?entry:i);temp.itemMasterEditId=null;}else state.itemMaster.push(entry);persist("item_master",state.itemMaster);_refreshModal();setTimeout(registerAC,0);},
   editIMItem(id){temp.itemMasterEditId=id;_refreshModal();},
   cancelEditIMItem(){temp.itemMasterEditId=null;_refreshModal();},
   deleteIMItem(id){if(!confirm("Delete?"))return;const item=state.itemMaster.find(i=>i.id===id);moveToRecycleBin("item_master",item);state.itemMaster=state.itemMaster.filter(i=>i.id!==id);persist("item_master",state.itemMaster);_refreshModal();setTimeout(registerAC,0);}
@@ -2587,7 +2608,7 @@ function renderMtItemModal(){
 const MtItemModalApp={
   openMtItemModal(){temp.mtModalOpen=true;temp.mtModalEditId=null;_refreshModal();},
   closeMtItemModal(){temp.mtModalOpen=false;temp.mtModalEditId=null;_refreshModal();},
-  saveMtItem(){const d=document.getElementById("mtItemDesc").value.trim();if(!d){alert("Item Description required");return;}const entry={id:temp.mtModalEditId||uid(),itemDesc:d,division:document.getElementById("mtItemDivision").value,eanNo:document.getElementById("mtItemEan").value,pcsPerBox:document.getElementById("mtItemPcs").value,offerPrice:document.getElementById("mtItemOfferPrice").value,mrp:document.getElementById("mtItemMrp").value,basicPrice:document.getElementById("mtItemBasicPrice").value,gstRate:document.getElementById("mtItemGstRate").value,boxLen:document.getElementById("mtItemBoxLen").value,boxWid:document.getElementById("mtItemBoxWid").value,boxHt:document.getElementById("mtItemBoxHt").value};let _renN=0;
+  saveMtItem(){const d=document.getElementById("mtItemDesc").value.trim();if(!d){alert("Item Description required");return;}const entry={id:temp.mtModalEditId||uid(),itemDesc:d,division:document.getElementById("mtItemDivision").value,eanNo:document.getElementById("mtItemEan").value,pcsPerBox:document.getElementById("mtItemPcs").value,offerPrice:document.getElementById("mtItemOfferPrice").value,mrp:document.getElementById("mtItemMrp").value,basicPrice:document.getElementById("mtItemBasicPrice").value,gstRate:document.getElementById("mtItemGstRate").value,boxLen:document.getElementById("mtItemBoxLen").value,boxWid:document.getElementById("mtItemBoxWid").value,boxHt:document.getElementById("mtItemBoxHt").value};let _renN=0,_bomN=0,_pkN=0,_plN=0;
     if(temp.mtModalEditId){
       const _old=state.mtItems.find(i=>i.id===entry.id);
       if(_old&&String(_old.itemDesc)!==String(entry.itemDesc)){
@@ -2600,12 +2621,21 @@ const MtItemModalApp={
             (po.items||[]).forEach(it=>{if(String(it.mtItemId)===String(entry.id)&&it.itemDesc!==entry.itemDesc){it.itemDesc=entry.itemDesc;renLines.add(String(it.id));_renN++;}});
           });
           if(renLines.size){(state.mtDispatches||[]).forEach(d=>(d.items||[]).forEach(di=>{if(renLines.has(String(di.poItemId))&&di.itemDesc!==entry.itemDesc)di.itemDesc=entry.itemDesc;}));}
+          // MT BOM (productName = item ka naam), MT Packing history aur pending MT planner programs me bhi naya naam
+          (state.mtBomMaster||[]).forEach(b=>{if(b.productName===_old.itemDesc){b.productName=entry.itemDesc;_bomN++;}});
+          (state.mtPackings||[]).forEach(pk=>{if(String(pk.mtItemId)===String(entry.id)&&pk.itemDesc!==entry.itemDesc){pk.itemDesc=entry.itemDesc;_pkN++;}});
+          (state.mtProductionPlans||[]).forEach(pl=>{if(pl.status==="approved"||pl.status==="rejected")return;(pl.items||[]).forEach(it=>{if(it.itemDesc===_old.itemDesc){it.itemDesc=entry.itemDesc;_plN++;}});});
+          (temp.mtPlannerItems||[]).forEach(it=>{if(it.itemDesc===_old.itemDesc)it.itemDesc=entry.itemDesc;});
         }catch(e){console.error(e);}
       }
       state.mtItems=state.mtItems.map(i=>i.id===entry.id?entry:i);temp.mtModalEditId=null;
     }else state.mtItems.push(entry);
     persist("mt_items",state.mtItems);
-    if(_renN){persist("mt_pos",state.mtPos);persist("mt_dispatches",state.mtDispatches);try{showSyncPill("ok","✏️ Item ka naam "+_renN+" pending PO line me bhi badal gaya",4000);}catch(e){}}
+    if(_renN){persist("mt_pos",state.mtPos);persist("mt_dispatches",state.mtDispatches);}
+    if(_bomN)persist("mt_bom_master",state.mtBomMaster);
+    if(_pkN)persist("mt_packings",state.mtPackings);
+    if(_plN)persist("mt_production_plans",state.mtProductionPlans);
+    if(_renN||_bomN||_pkN||_plN){try{showSyncPill("ok","✏️ Item ka naam badla: PO line "+_renN+", BOM "+_bomN+", Packing "+_pkN+", Planner "+_plN,5000);}catch(e){}}
     _refreshModal();},
   addMtDivisionOption(){const v=prompt("Naya Division naam:");if(!v)return;const t=v.trim().toUpperCase();if(!t||state.mtDivisions.includes(t)){alert(t?"Already exists!":"Empty input");return;}state.mtDivisions.push(t);persist("mt_divisions",state.mtDivisions);const sel=document.getElementById("mtItemDivision");if(sel){const o=document.createElement("option");o.value=t;o.textContent=t;sel.appendChild(o);sel.value=t;}},
   editMtItem(id){temp.mtModalEditId=id;_refreshModal();},
@@ -2729,6 +2759,40 @@ function renderBomModal(){
   return`<div class="modal-overlay" onclick="if(event.target===this)App.closeBomModal()"><div class="modal-box"><div class="modal-head"><span style="font-weight:700;font-size:16px">📐 BOM Master (Bill of Materials) — ${state.bomMaster.length}</span><button class="btn" style="background:rgba(255,255,255,.2)" onclick="App.closeBomModal()">✕ Close</button></div><div style="padding:24px"><div style="background:#f3f4ff;border:1px solid #c5cae9;border-radius:10px;padding:16px;margin-bottom:20px"><b style="color:#1a237e">${ed?"✏️ Edit BOM":"➕ Naya BOM Banao"}</b><div class="grid2" style="margin-top:12px"><div><label class="lbl">Product * <span style="font-weight:400;color:#888">(Item Master se)</span></label><select class="inp" id="bomProduct" ${ed?"disabled":""}><option value="">-- Select Product --</option>${itemMasterNames.map(p=>`<option value="${esc(p)}" ${ed&&ed.productName===p?"selected":""}>${esc(p)}</option>`).join("")}</select></div><div><label class="lbl">Batch <span style="font-weight:400;color:#888">(grouping ke liye — Inventory Stock mein filter hoga)</span></label><div style="display:flex;gap:6px"><select class="inp" id="bomBatch" style="flex:1;margin-bottom:0"><option value="">-- None --</option>${state.batchOptions.map(b=>`<option value="${esc(b)}" ${ed&&ed.batch===b?"selected":""}>${esc(b)}</option>`).join("")}</select><button class="btn btn-primary" style="width:36px;padding:0" onclick="App.addBatchOptionBom()">+</button></div></div></div><div style="margin-top:12px;background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:10px 12px"><label class="lbl" style="margin-top:0">📋 BOM Copy — kisi dusre product ka BOM copy karo</label><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="inp" id="bomCopySrc" style="flex:1;min-width:220px;margin-bottom:0"><option value="">-- Copy karne ke liye BOM select karo --</option>${state.bomMaster.map(b=>`<option value="${b.id}">${esc(b.productName)}</option>`).join("")}</select><button class="btn" style="background:#f9a825;color:#fff" onclick="App.copyBomFrom()">📋 Copy</button></div><div style="font-size:11px;color:#888;margin-top:4px">Copy dabane par neeche ke saare accessories bhar jaayenge. Phir upar naya Product select karo, zaroorat ho to qty badlo aur Save BOM dabao.</div></div><div style="margin-top:14px"><label class="lbl">1 Box banane ke liye Accessories — ek saath 20 tak bhar sakte ho</label><div style="overflow-x:auto;max-height:380px;overflow-y:auto;border:1px solid #ddd;border-radius:8px"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff;position:sticky;top:0"><th>#</th><th>Accessory Name</th><th>Qty/Box</th><th>Unit</th></tr></thead><tbody>${accRows}</tbody></table></div></div><div style="display:flex;gap:8px;margin-top:12px"><button class="btn btn-primary" onclick="App.saveBom()">${ed?"✏️ Update BOM":"💾 Save BOM"}</button>${ed?`<button class="btn btn-secondary" onclick="App.cancelEditBom()">Cancel</button>`:""}</div></div><b style="font-size:13px;color:#1a237e">📋 Saved BOMs</b><table class="tbl" style="margin-top:8px"><thead><tr style="background:#1a237e;color:#fff"><th>Product</th><th>Batch</th><th>Accessories</th><th>Actions</th></tr></thead><tbody>${listRows}</tbody></table></div></div></div>`;
 }
 // ── 🔁 Accessory Replace (sirf is program ke liye; BOM Master nahi badalta) ──
+function accPerBoxMemGet(name){const m=(state.appSettings&&state.appSettings.accPerBox)||{};return Number(m[name])||0;}
+function accPerBoxMemSet(name,val){
+  state.appSettings=state.appSettings||{};
+  const m=state.appSettings.accPerBox=state.appSettings.accPerBox||{};
+  const v=Number(val)||0;
+  if(v>0){if(m[name]===v)return;m[name]=v;}else{if(!(name in m))return;delete m[name];}
+  persist("app_settings",state.appSettings);
+}
+function accPerBoxFill(res){
+  if(!res)return;if(!res.perBoxQty)res.perBoxQty={};
+  Object.keys(res.accTotals||{}).forEach(n=>{if(res.perBoxQty[n]===undefined||res.perBoxQty[n]===""){const v=accPerBoxMemGet(n);if(v>0)res.perBoxQty[n]=v;}});
+}
+function accPerBoxFor(accTotals){const o={};Object.keys(accTotals||{}).forEach(n=>{const v=accPerBoxMemGet(n);if(v>0)o[n]=v;});return o;}
+// ── General Item Master: naam badalne par BOM / Packing / Dispatch / PO / Planner me bhi naam badle ──
+function genItemRenameCascade(o,n,id){
+  const nk=normItemKey(n);
+  if(nk!==normItemKey(o)&&state.itemMaster.some(i=>i.id!==id&&normItemKey(i.name)===nk)){alert('⚠️ "'+n+'" naam ka item pehle se Item Master me hai. Duplicate nahi ban sakta.');return false;}
+  const cnt={};
+  const eqO=x=>x===o;
+  const plan=[
+    ["BOM Master","bomMaster",function(){let c=0;state.bomMaster.forEach(b=>{if(eqO(b.productName)){c++;}});return c;},function(){state.bomMaster.forEach(b=>{if(eqO(b.productName))b.productName=n;});}],
+    ["Packing","packings",function(){return state.packings.filter(x=>eqO(x.productName)).length;},function(){state.packings.forEach(x=>{if(eqO(x.productName))x.productName=n;});}],
+    ["Dispatch lines","dispatches",function(){let c=0;state.dispatches.forEach(d=>(d.items||[]).forEach(i=>{if(eqO(i.productName))c++;}));return c;},function(){state.dispatches.forEach(d=>(d.items||[]).forEach(i=>{if(eqO(i.productName))i.productName=n;}));}],
+    ["PO lines","purchaseOrders",function(){let c=0;state.purchaseOrders.forEach(d=>(d.items||[]).forEach(i=>{if(eqO(i.productName))c++;}));return c;},function(){state.purchaseOrders.forEach(d=>(d.items||[]).forEach(i=>{if(eqO(i.productName))i.productName=n;}));}],
+    ["Planner items (pending)","productionPlans",function(){let c=0;state.productionPlans.forEach(d=>{if(d.status==="approved"||d.status==="rejected")return;(d.items||[]).forEach(i=>{if(eqO(i.productName))c++;});});return c;},function(){state.productionPlans.forEach(d=>{if(d.status==="approved"||d.status==="rejected")return;(d.items||[]).forEach(i=>{if(eqO(i.productName))i.productName=n;});});}],
+    ["Item Rates","itemRates",function(){return (state.itemRates||[]).filter(x=>eqO(x.name)).length;},function(){(state.itemRates||[]).forEach(x=>{if(eqO(x.name))x.name=n;});}]
+  ];
+  const lines=[];plan.forEach(function(r){const c=r[2]();if(c){cnt[r[1]]=c;lines.push("• "+r[0]+": "+c);}});
+  if(!confirm('Item ka naam badalna hai?\n\n"'+o+'"  →  "'+n+'"\n\nNaya naam in jagah lagega (chal rahe saal ka data):\n'+(lines.join("\n")||"• (abhi sirf Item Master me hai)")+'\n\nAage badhna hai?'))return false;
+  plan.forEach(function(r){if(cnt[r[1]]){r[3]();persist(erDbKey(r[1]),state[r[1]]);}});
+  try{auditEvent("Item Rename",o+" → "+n+" | "+Object.keys(cnt).map(function(k){return k+" "+cnt[k];}).join(", "));}catch(e){}
+  if(temp.plannerItems)temp.plannerItems.forEach(function(i){if(eqO(i.productName))i.productName=n;});
+  return true;
+}
 function plannerRecompute(mt,skipExtra){
   const items=mt?temp.mtPlannerItems:temp.plannerItems,boms=mt?state.mtBomMaster:state.bomMaster;
   const repl=(mt?temp.mtPlannerRepl:temp.plannerRepl)||{};
@@ -2743,7 +2807,7 @@ function plannerRecompute(mt,skipExtra){
   return{accTotals,missing};
 }
 function accReplOrigs(res,name){const r=(res&&res.repl)||{};return Object.keys(r).filter(o=>r[o]===name);}
-function accReplNote(res,name){const o=accReplOrigs(res,name);const ex=((res&&res.extra)||[]).filter(e=>e.name===name).reduce((a,e)=>a+(Number(e.qty)||0),0);return(o.length?`<div style="font-size:11px;color:#e65100;font-weight:700">🔁 BOM me tha: ${o.map(esc).join(", ")}</div>`:"")+(ex?`<div style="font-size:11px;color:#00695c;font-weight:700">➕ Additional: ${ex}</div>`:"");}
+function accReplNote(res,name){const o=accReplOrigs(res,name);const ex=((res&&res.extra)||[]).filter(e=>e.name===name).reduce((a,e)=>a+(Number(e.qty)||0),0);return(o.length?`<div style="font-size:11px;color:#e65100;font-weight:700">🔁 BOM me tha: ${o.map(esc).join(", ")}</div>`:"")+(ex?`<div style="font-size:11px;color:#00695c;font-weight:700">➕ Additional: ${ex} <a href="javascript:void(0)" style="color:#c62828" onclick="App.removeAccExtraByName(${res===temp.mtPlannerResult?1:0},${esc(JSON.stringify(String(name)))})">✕ hatao</a></div>`:"");}
 function accReplBanner(res){const n=Object.keys((res&&res.repl)||{}).length;return n?`<div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:8px 12px;font-size:12px;color:#e65100;margin-top:8px">🔁 ${n} accessory replace ki gayi hai — ye sirf is program ke liye hai. Print me aur Approve par (store se minus) yahi replace wale naam aayenge. BOM Master nahi badla.</div>`:"";}
 function accReplBtns(mt,name){
   if(isRO())return"<td></td>";
@@ -2751,8 +2815,21 @@ function accReplBtns(mt,name){
   const o=accReplOrigs(mt?temp.mtPlannerResult:temp.plannerResult,name),j=esc(JSON.stringify(String(name))),m=mt?1:0;
   return`<td style="white-space:nowrap"><button class="btn btn-sm" style="background:#6a1b9a;color:#fff" onclick="App.openAccReplace(${m},${j})" title="Is accessory ki jagah store ka koi aur item lo">🔁 Replace</button>${o.length?` <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.undoAccReplace(${m},${j})" title="BOM wala item wapas">↩️ BOM</button>`:""}</td>`;
 }
+function accExtraRow(mt){
+  if(isRO())return"";
+  const m=mt?1:0,names=getAllStoreItemNames().slice().sort((a,b)=>String(a).localeCompare(String(b)));
+  return`<tr style="background:#e0f2f1"><td><input class="inp" id="extInpName" list="extInpList" placeholder="➕ Additional accessory (Store item)" autocomplete="off" style="margin-bottom:0;min-width:190px"><datalist id="extInpList">${names.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></td><td><input class="inp" id="extInpQty" type="number" step="0.01" min="0" placeholder="Required Qty" style="width:110px;margin-bottom:0" onkeydown="if(event.key==='Enter')App.addAccExtraInline(${m})"></td><td colspan="6" style="font-size:11px;color:#00695c">Add karte hi is item ka Extra %, Final Qty, Per Box Qty, Box Qty, Stock aur Status sab neeche ki tarah banega</td><td><button class="btn btn-sm" style="background:#00695c;color:#fff" onclick="App.addAccExtraInline(${m})">➕ Add</button></td></tr>`;
+}
+function accNeedCell(mt,name,need,unit){
+  const ex=(((mt?temp.mtPlannerExtra:temp.plannerExtra)||[])).find(e=>e.name===name);
+  if(ex&&!isRO()&&!(name in plannerRecompute(mt,true).accTotals)){
+    return`<td style="white-space:nowrap"><input class="inp" type="number" step="0.01" min="0" value="${esc(ex.qty)}" style="width:100px;margin-bottom:0;font-weight:700;color:#00695c" onchange="App.setAccExtraQty(${mt?1:0},${esc(JSON.stringify(String(name)))},this.value)"> ${esc(unit||"")}<div style="font-size:11px;color:#00695c;font-weight:700">➕ Additional</div></td>`;
+  }
+  return`<td style="font-weight:700;color:#1565c0">${need}${unit?" "+esc(unit):""}</td>`;
+}
 function accExtraBar(res,mt){
   if(isRO())return"";
+  return`<div style="font-size:11px;color:#00695c;margin-top:6px">➕ BOM ke alawa koi extra accessory lagani ho to table ki <b>aakhri row</b> me Store item chuno aur Qty daalo — wo bhi neeche ki tarah full row banegi.</div>`;
   const m=mt?1:0,ex=(res&&res.extra)||[];
   const chips=ex.map((e,i)=>`<span style="display:inline-flex;gap:6px;align-items:center;background:#e0f2f1;border:1px solid #80cbc4;border-radius:14px;padding:3px 10px;font-size:12px;margin:3px 4px 0 0"><b>${esc(e.name)}</b> ${esc(e.qty)} <a href="javascript:void(0)" onclick="App.editAccExtra(${m},${i})" title="Qty badlo">✏️</a><a href="javascript:void(0)" onclick="App.removeAccExtra(${m},${i})" title="Hatao" style="color:#c62828;font-weight:800">✕</a></span>`).join("");
   return`<div style="margin-top:8px"><button class="btn btn-sm" style="background:#00695c;color:#fff" onclick="App.openAccExtra(${m})">➕ Additional Accessory (Inventory se)</button><span style="font-size:11px;color:#777;margin-left:8px">BOM ke alawa is program me koi extra item lagana ho to</span><div>${chips}</div></div>`;
@@ -2761,10 +2838,30 @@ function accReplApply(mt){
   const res=mt?temp.mtPlannerResult:temp.plannerResult;if(!res)return;
   const r=plannerRecompute(mt),repl=(mt?temp.mtPlannerRepl:temp.plannerRepl)||{};
   res.accTotals=r.accTotals;res.missing=r.missing;res.repl=Object.assign({},repl);res.extra=JSON.parse(JSON.stringify((mt?temp.mtPlannerExtra:temp.plannerExtra)||[]));
-  if(!res.wastage)res.wastage={};if(!res.perBoxQty)res.perBoxQty={};
+  if(!res.wastage)res.wastage={};if(!res.perBoxQty)res.perBoxQty={};accPerBoxFill(res);
   renderTabContent();
 }
 const AccReplApp={
+  addAccExtraInline(mt){
+    const v=((document.getElementById("extInpName")||{}).value||"").trim();
+    const q=Number((document.getElementById("extInpQty")||{}).value);
+    if(!v){alert("Store item ka naam chuno");return;}
+    const hit=getAllStoreItemNames().find(n=>normItemKey(n)===normItemKey(v));
+    if(!hit){alert("⚠️ \""+v+"\" Store (Inventory Master) me nahi mila.\n\nList me se chuno.");return;}
+    if(!q||q<=0){alert("Sahi Qty daalo");return;}
+    const k=mt?"mtPlannerExtra":"plannerExtra";if(!temp[k])temp[k]=[];
+    const ex=temp[k].find(e=>e.name===hit);if(ex)ex.qty=Math.round((Number(ex.qty)+q)*100)/100;else temp[k].push({name:hit,qty:q});
+    accReplApply(!!mt);
+  },
+  setAccExtraQty(mt,name,val){
+    const k=mt?"mtPlannerExtra":"plannerExtra",e=(temp[k]||[]).find(x=>x.name===name);if(!e)return;
+    const q=Number(val);if(!q||q<=0){alert("Sahi Qty daalo");accReplApply(!!mt);return;}
+    e.qty=q;accReplApply(!!mt);
+  },
+  removeAccExtraByName(mt,name){
+    const k=mt?"mtPlannerExtra":"plannerExtra";if(!temp[k])return;
+    temp[k]=temp[k].filter(e=>e.name!==name);accReplApply(!!mt);
+  },
   openAccExtra(mt){
     temp.extTarget={mt:!!mt};
     const old=document.getElementById("extDlg");if(old)old.remove();
@@ -2880,10 +2977,10 @@ function plannerResultHtml(){
     const boxQty=pbq>0?Math.ceil(final/pbq):null;
     const stock=getStoreStock(name);
     const ok=stock>=final;
-    return`<tr><td><b>${esc(name)}</b> <span class="badge" style="background:#e0e0e0;color:#555">${esc(unit)}</span>${accReplNote(res,name)}</td><td style="font-weight:700;color:#1565c0">${need} ${esc(unit)}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final} ${esc(unit)}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updatePerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock} ${esc(unit)}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100} ${esc(unit)}</span>`}</td>${accReplBtns(false,name)}</tr>`;
+    return`<tr><td><b>${esc(name)}</b> <span class="badge" style="background:#e0e0e0;color:#555">${esc(unit)}</span>${accReplNote(res,name)}</td>${accNeedCell(false,name,need,unit)}<td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final} ${esc(unit)}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updatePerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock} ${esc(unit)}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100} ${esc(unit)}</span>`}</td>${accReplBtns(false,name)}</tr>`;
   }).join("");
   const missingHtml=res.missing.length?`<div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px 14px;font-size:12px;color:#c62828;margin-top:12px">⚠️ In items ka BOM set nahi hai, inki calculation shamil nahi hui: ${res.missing.map(esc).join(", ")}</div>`:"";
-  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}${accExtraBar(res,false)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
+  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}${accExtraBar(res,false)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}${accExtraRow(false)}</tbody></table>${missingHtml}</div>`;
 }
 function renderLotReportModal(){
   if(!temp.lotReportProgramId)return"";
@@ -3048,7 +3145,7 @@ const PlannerApp={
     const {accTotals,missing}=plannerRecompute(false);
     const oldWastage=(temp.plannerResult&&temp.plannerResult.wastage)||{};
     const oldPerBox=(temp.plannerResult&&temp.plannerResult.perBoxQty)||{};
-    temp.plannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.plannerRepl||{}),extra:JSON.parse(JSON.stringify(temp.plannerExtra||[]))};
+    temp.plannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.plannerRepl||{}),extra:JSON.parse(JSON.stringify(temp.plannerExtra||[]))};accPerBoxFill(temp.plannerResult);
     renderTabContent();
   },
   updateWastagePct(name,val){
@@ -3061,6 +3158,7 @@ const PlannerApp={
     if(!temp.plannerResult)return;
     if(!temp.plannerResult.perBoxQty)temp.plannerResult.perBoxQty={};
     temp.plannerResult.perBoxQty[name]=Math.max(0,Number(val)||0);
+    accPerBoxMemSet(name,temp.plannerResult.perBoxQty[name]);
     renderTabContent();
   },
   saveProgram(){
@@ -3189,7 +3287,7 @@ function inventoryStockRows(){
   if(categoryFilter)names=names.filter(n=>getItemCategory(n)===categoryFilter);
   if(locationFilter)names=names.filter(n=>getItemLocation(n)===locationFilter);
   if(supplierFilter)names=names.filter(n=>getItemSupplier(n)===supplierFilter);
-  let rows=names.map(n=>({name:n,batches:getStoreItemBatches(n),category:getItemCategory(n),location:getItemLocation(n),supplier:getItemSupplier(n),stock:getStoreStock(n)}));
+  let rows=names.map(n=>({name:n,batches:getStoreItemBatches(n),category:getItemCategory(n),location:getItemLocation(n),supplier:getItemSupplier(n),stock:getStorePrimary(n),fmt:getStoreFmt(n)}));
   if(statusFilter){
     rows=rows.filter(r=>{
       if(statusFilter==="out")return r.stock<=0;
@@ -3211,16 +3309,16 @@ function renderInventoryStockTab(){
   const allParties=[...new Set((state.storeLedger||[]).map(l=>l.party).filter(Boolean))].sort();
   temp.invRowNames=rows.map(r=>r.name);
   const _adm=isAdminU();
-  const stockRows=rows.map((r,ri)=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.category?`<span class="badge" style="background:#ffe0b2;color:#e65100">${esc(r.category)}</span>`:"—"}</td><td>${r.batches.length?r.batches.map(b=>`<span class="badge" style="background:#c5cae9;color:#1a237e;margin:1px">${esc(b)}</span>`).join(""):"—"}</td><td>${esc(r.location)||"—"}</td><td style="font-size:11px">${esc(r.supplier)||"—"}</td><td style="font-weight:700;color:${r.stock<=0?"#c62828":r.stock<getMinStock(r.name)?"#e65100":"#2e7d32"}">${r.stock}${r.stock<=0?` <span style="font-size:10px;background:#ffcdd2;color:#b71c1c;padding:1px 5px;border-radius:6px">OUT</span>`:r.stock<getMinStock(r.name)?` <span style="font-size:10px;background:#ffe0b2;color:#e65100;padding:1px 5px;border-radius:6px">LOW</span>`:""}</td>${_adm?`<td><button class="btn btn-sm btn-primary" title="Item ka naam / detail badlo" onclick="App.editInvItem(${ri})">✏️ Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:16px">Koi item nahi mila</td></tr>`;
+  const stockRows=rows.map((r,ri)=>`<tr><td><b>${esc(r.name)}</b></td><td>${r.category?`<span class="badge" style="background:#ffe0b2;color:#e65100">${esc(r.category)}</span>`:"—"}</td><td>${r.batches.length?r.batches.map(b=>`<span class="badge" style="background:#c5cae9;color:#1a237e;margin:1px">${esc(b)}</span>`).join(""):"—"}</td><td>${esc(r.location)||"—"}</td><td style="font-size:11px">${esc(r.supplier)||"—"}</td><td style="font-weight:700;color:${r.stock<=0?"#c62828":r.stock<getMinStock(r.name)?"#e65100":"#2e7d32"}">${stockFmtHtml(r)}${r.stock<=0?` <span style="font-size:10px;background:#ffcdd2;color:#b71c1c;padding:1px 5px;border-radius:6px">OUT</span>`:r.stock<getMinStock(r.name)?` <span style="font-size:10px;background:#ffe0b2;color:#e65100;padding:1px 5px;border-radius:6px">LOW</span>`:""}</td>${_adm?`<td><button class="btn btn-sm btn-primary" title="Item ka naam / detail badlo" onclick="App.editInvItem(${ri})">✏️ Edit</button></td>`:""}</tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:16px">Koi item nahi mila</td></tr>`;
   // movement history filters
   const dFrom=temp.invMoveFrom||"",dTo=temp.invMoveTo||"",partyF=temp.invMoveParty||"";
   let moves=inventoryMoves();
   const typeLabel={grn_in:"📥 GRN In",return_in:"↩️ Return In",plan_out:"🏭 Plan Out",manual_adjust:"✋ Manual Adjust",internal_issue:"➡️ Internal Issue",internal_receive:"⬅️ Internal Receive"};
   const moveRows=moves.slice(0,300).map(l=>{
     let sign,color,val;
-    if(l.type==="plan_out"||l.type==="internal_issue"){sign="-";color="#c62828";val=esc(l.qty);}
+    if(l.type==="plan_out"||l.type==="internal_issue"){sign="-";color="#c62828";val=esc(fmtQ(l));}
     else if(l.type==="manual_adjust"){const n=Number(l.qty)||0;sign=n<0?"-":"+";color=n<0?"#c62828":"#6a1b9a";val=esc(Math.abs(n));}
-    else{sign="+";color="#2e7d32";val=esc(l.qty);}
+    else{sign="+";color="#2e7d32";val=esc(fmtQ(l));}
     return`<tr><td>${esc(fmtDate(l.date))}</td><td>${typeLabel[l.type]||l.type}</td><td>${esc(l.itemName)}</td><td style="font-weight:700;color:${color}">${sign}${val}</td><td>${esc(l.party)||"—"}</td><td>${esc(l.location)||"—"}</td><td>${esc(l.refNo)||"—"}</td><td>${(isAdminU()&&l.type==="manual_adjust"&&l.party==="Manual Adjustment")?`<button class="btn btn-sm btn-danger" title="Ye manual adjustment wapas lo" onclick="App.deleteLedgerEntry(${l.id})">↩️ Undo</button>`:""}</td></tr>`;
   }).join("")||`<tr><td colspan="8" style="text-align:center;color:#999;padding:16px">Koi movement nahi mila</td></tr>`;
   return`${roBanner()}<div class="card"><div class="card-title">📦 Inventory Stock Report</div><div class="card-body">
@@ -3417,11 +3515,11 @@ function renderStoreTab(){
   const internalType=temp.internalType||"issue"; // issue | receive
   const itemNames=getAllStoreItemNames();
   const suppliers=[...new Set(state.grns.filter(g=>g.kind==="purchase").map(g=>g.supplier).filter(Boolean))].sort();
-  const grnRows=temp.grnItems.map((r,idx)=>`<tr><td>${esc(r.name)}</td><td>${esc(r.qty)}</td><td>${esc(r.location)||"—"}</td><td><button class="btn btn-sm btn-danger" onclick="App.removeGrnItem(${idx})">✕</button></td></tr>`).join("")||`<tr><td colspan="4" style="text-align:center;color:#999;padding:10px">Koi item add nahi kiya abhi</td></tr>`;
+  const grnRows=temp.grnItems.map((r,idx)=>`<tr><td>${esc(r.name)}</td><td>${Number(r.qty)?esc(r.qty):"—"}</td><td>${Number(r.qtyKg)?esc(r.qtyKg):"—"}</td><td>${Number(r.qtyPk)?esc(r.qtyPk):"—"}</td><td>${esc(r.location)||"—"}</td><td><button class="btn btn-sm btn-danger" onclick="App.removeGrnItem(${idx})">✕</button></td></tr>`).join("")||`<tr><td colspan="6" style="text-align:center;color:#999;padding:10px">Koi item add nahi kiya abhi</td></tr>`;
   const partyFilter=temp.grnPartyFilter||"";
   const _gAll=grnHistoryList(),grnTotal=_gAll.length;let histList=_gAll.slice(0,300);
   const kindMeta={purchase:{badge:"#1565c0",label:"📥 GRN"},return:{badge:"#6a1b9a",label:"↩️ Return"},internal_issue:{badge:"#e65100",label:"➡️ Internal Issue"},internal_receive:{badge:"#00838f",label:"⬅️ Internal Receive"}};
-  const historyRows=histList.map(g=>{const km=kindMeta[g.kind]||{badge:"#555",label:g.kind};const ref=g.kind==="purchase"?((esc(g.supplier)||"—")+(g.billNo?" | Bill: "+esc(g.billNo):"")+(g.vehicleNo?" | Veh: "+esc(g.vehicleNo):"")+(g.poRef?" | PO: "+esc(g.poRef):"")):g.kind==="return"?esc(g.programNo)||"—":`${esc(g.challanNo)||"—"}${g.party?` (${esc(g.party)})`:""}`;return`<tr><td><span class="badge" style="background:${km.badge}">${km.label}</span></td><td><b>${esc(g.grnNo)}</b></td><td>${esc(fmtDate(g.date))}</td><td>${ref}</td><td>${(g.items||[]).map(i=>`${esc(i.name)}(${esc(i.qty)})`).join(", ")}</td><td><span style="font-size:11px;color:#1565c0;font-weight:600">${esc(g.savedBy||"—")}</span></td><td><button class="btn btn-sm btn-success" onclick="App.printGrn(${g.id})">🖨️</button> ${isAdminU()?`<button class="btn btn-sm btn-danger" onclick="App.deleteGrn(${g.id})">Del</button>`:""}</td></tr>`;}).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:24px">Koi entry nahi hui abhi</td></tr>`;
+  const historyRows=histList.map(g=>{const km=kindMeta[g.kind]||{badge:"#555",label:g.kind};const ref=g.kind==="purchase"?((esc(g.supplier)||"—")+(g.billNo?" | Bill: "+esc(g.billNo):"")+(g.vehicleNo?" | Veh: "+esc(g.vehicleNo):"")+(g.poRef?" | PO: "+esc(g.poRef):"")):g.kind==="return"?esc(g.programNo)||"—":`${esc(g.challanNo)||"—"}${g.party?` (${esc(g.party)})`:""}`;return`<tr><td><span class="badge" style="background:${km.badge}">${km.label}</span></td><td><b>${esc(g.grnNo)}</b></td><td>${esc(fmtDate(g.date))}</td><td>${ref}</td><td>${(g.items||[]).map(i=>`${esc(i.name)}(${esc(fmtQ(i))})`).join(", ")}</td><td><span style="font-size:11px;color:#1565c0;font-weight:600">${esc(g.savedBy||"—")}</span></td><td><button class="btn btn-sm btn-success" onclick="App.printGrn(${g.id})">🖨️</button> ${isAdminU()?`<button class="btn btn-sm btn-danger" onclick="App.deleteGrn(${g.id})">Del</button>`:""}</td></tr>`;}).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:24px">Koi entry nahi hui abhi</td></tr>`;
   const modeTitle=mode==="purchase"?"📥 New GRN (Stock In — Purchase)":mode==="return"?"↩️ Return from Plant (Stock In)":internalType==="issue"?"➡️ Internal Issue (Stock Out)":"⬅️ Internal Receive (Stock In)";
   return`${roBanner()}<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="App.openStoreItemModal()">📋 Store Item Master (${storeItemCount()})</button></div>
   <div class="card"><div class="card-title">${modeTitle}</div><div class="card-body">
@@ -3435,15 +3533,15 @@ function renderStoreTab(){
       <div><label class="lbl">Remark</label><input class="inp" id="grnRemark" placeholder="Optional"></div>
     </div>
     <div style="margin-top:14px;padding-top:14px;border-top:1px solid #e0e0e0"><b style="font-size:13px;color:#1a237e">📋 Items</b>
-      <div style="font-size:11px;color:#888;margin-top:4px">💡 Pehle Batch select karo — Item Name dropdown sirf usi batch ke items dikhayega</div>
+      <div style="font-size:11px;color:#888;margin-top:4px">💡 Pehle Batch select karo — Item Name dropdown sirf usi batch ke items dikhayega</div><div style="font-size:11px;color:#00695c;margin-top:2px">📏 Qty 3 tarah se bhar sakte ho: <b>Pcs/Nos/Pkt</b> (count) · <b>Kgs</b> (weight) · <b>Box/Bag/Bundle</b> (pack). 3 me se kam se kam 1 zaroori, baaki optional. Jo bharoge wahi Inventory Stock me dikhega.</div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:flex-end">
         <div><label class="lbl" style="font-size:11px">Batch</label><select class="inp" id="grnItemBatch" style="width:150px;margin-bottom:0" onchange="App.onGrnBatchSelect()"><option value="">-- All --</option>${state.storeBatches.map(b=>`<option value="${esc(b)}">${esc(b)}</option>`).join("")}</select></div>
         <div style="min-width:200px"><label class="lbl" style="font-size:11px">Item Name</label><input class="inp" id="grnItemName" list="grnItemNamesList" placeholder="Item Name" style="margin-bottom:0"><datalist id="grnItemNamesList">${itemNames.map(n=>`<option value="${esc(n)}">`).join("")}</datalist></div>
-        <input class="inp" type="number" step="0.01" id="grnItemQty" placeholder="Qty" style="width:110px;margin-bottom:0">
+        <input class="inp" type="number" step="0.01" min="0" id="grnItemQty" placeholder="Qty (Pcs/Nos/Pkt)" title="Count me — Pcs / Nos / Pkt" style="width:150px;margin-bottom:0"><input class="inp" type="number" step="0.001" min="0" id="grnItemKg" placeholder="Qty (Kgs)" title="Weight me — Kgs" style="width:110px;margin-bottom:0"><input class="inp" type="number" step="0.01" min="0" id="grnItemPk" placeholder="Qty (Box/Bag/Bundle)" title="Pack me — Box / Bag / Bundle" style="width:170px;margin-bottom:0">
         <input class="inp" id="grnItemLocation" placeholder="Location (e.g. Rack A1)" style="width:170px;margin-bottom:0"><input class="inp" type="number" step="0.01" id="grnItemRate" placeholder="Rate (optional)" style="width:120px;margin-bottom:0">
         <button class="btn btn-primary" onclick="App.addGrnItem()">+ Add</button>
       </div>
-      <table class="tbl" style="margin-top:10px"><thead><tr style="background:#37474f;color:#fff"><th>Item</th><th>Qty</th><th>Location</th><th></th></tr></thead><tbody>${grnRows}</tbody></table>
+      <table class="tbl" style="margin-top:10px"><thead><tr style="background:#37474f;color:#fff"><th>Item</th><th>Qty (Pcs/Nos/Pkt)</th><th>Qty (Kgs)</th><th>Qty (Box/Bag/Bundle)</th><th>Location</th><th></th></tr></thead><tbody>${grnRows}</tbody></table>
     </div>
     <div style="display:flex;gap:10px;margin-top:16px">${!isRO()?`<button class="btn btn-primary" onclick="App.saveGrn()">💾 ${mode==="purchase"?"Save GRN":mode==="return"?"Save Return":internalType==="issue"?"Save Internal Issue":"Save Internal Receive"}</button>`:""}${temp.grnItems.length?`<button class="btn btn-secondary" onclick="App.clearGrnForm()">🗑️ Clear</button>`:""}</div>
   </div></div>
@@ -3452,19 +3550,19 @@ function renderStoreTab(){
 const StoreApp={
   setGrnMode(m){if(m==="return")m="purchase";temp.grnMode=m;temp.grnItems=[];renderTabContent();},
   setInternalType(t){temp.internalType=t;renderTabContent();},
-  addGrnItem(){if(denyAction("store"))return;const _rn=resolveItemName(document.getElementById("grnItemName").value);if(_rn===null)return;const name=_rn;const qty=Number(document.getElementById("grnItemQty").value);const location=document.getElementById("grnItemLocation").value.trim();if(!name){alert("Item Name required");return;}if(!qty||qty<=0){alert("Sahi Qty daalo");return;}if(!temp.grnItems)temp.grnItems=[];temp.grnItems.push({name,qty,location,rate:Number((document.getElementById("grnItemRate")||{}).value)||0});document.getElementById("grnItemName").value="";document.getElementById("grnItemQty").value="";document.getElementById("grnItemLocation").value="";renderTabContent();setTimeout(()=>document.getElementById("grnItemName")?.focus(),0);},
+  addGrnItem(){if(denyAction("store"))return;const _rn=resolveItemName(document.getElementById("grnItemName").value);if(_rn===null)return;const name=_rn;const _v=id=>{const e=document.getElementById(id);return e&&e.value!==""?Number(e.value):0;};const qty=_v("grnItemQty"),qtyKg=_v("grnItemKg"),qtyPk=_v("grnItemPk");const location=document.getElementById("grnItemLocation").value.trim();if(!name){alert("Item Name required");return;}if(qty<0||qtyKg<0||qtyPk<0||isNaN(qty)||isNaN(qtyKg)||isNaN(qtyPk)){alert("Qty minus ya galat nahi ho sakti");return;}if(!(qty>0||qtyKg>0||qtyPk>0)){alert("Qty ke 3 format (Pcs/Nos/Pkt, Kgs, Box/Bag/Bundle) me se kam se kam ek me qty bharo");return;}if(!temp.grnItems)temp.grnItems=[];temp.grnItems.push({name,qty:qty>0?qty:0,qtyKg:qtyKg>0?qtyKg:0,qtyPk:qtyPk>0?qtyPk:0,location,rate:Number((document.getElementById("grnItemRate")||{}).value)||0});["grnItemName","grnItemQty","grnItemKg","grnItemPk","grnItemLocation"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});renderTabContent();setTimeout(()=>document.getElementById("grnItemName")?.focus(),0);},
   filterGrnByParty(val){temp.grnPartyFilter=val;renderTabContent();},
   removeGrnItem(idx){temp.grnItems.splice(idx,1);renderTabContent();},
   clearGrnForm(){if(!confirm("Form clear karna hai?"))return;temp.grnItems=[];renderTabContent();},
   saveGrn(){
     if(denyAction("store"))return;
     const mode=temp.grnMode||"purchase";
-    {const pn=((document.getElementById("grnItemName")||{}).value||"").trim(),pq=Number((document.getElementById("grnItemQty")||{}).value);
-     if(pn&&pq>0){
-       if(!confirm('"'+pn+'" ('+pq+') abhi list me add nahi hua hai.\n\nIsse bhi add karke save karna hai?\n(Cancel = save ruk jayega)'))return;
+    {const _g=id=>Number((document.getElementById(id)||{}).value)||0;const pn=((document.getElementById("grnItemName")||{}).value||"").trim(),pq=_g("grnItemQty"),pkg=_g("grnItemKg"),ppk=_g("grnItemPk");
+     if(pn&&(pq>0||pkg>0||ppk>0)){
+       if(!confirm('"'+pn+'" ('+fmtQ({qty:pq,qtyKg:pkg,qtyPk:ppk})+') abhi list me add nahi hua hai.\n\nIsse bhi add karke save karna hai?\n(Cancel = save ruk jayega)'))return;
        const rn=resolveItemName(pn);if(rn===null)return;
        if(!temp.grnItems)temp.grnItems=[];
-       temp.grnItems.push({name:rn,qty:pq,location:((document.getElementById("grnItemLocation")||{}).value||"").trim(),rate:Number((document.getElementById("grnItemRate")||{}).value)||0});
+       temp.grnItems.push({name:rn,qty:pq>0?pq:0,qtyKg:pkg>0?pkg:0,qtyPk:ppk>0?ppk:0,location:((document.getElementById("grnItemLocation")||{}).value||"").trim(),rate:Number((document.getElementById("grnItemRate")||{}).value)||0});
      }}
     if(!temp.grnItems||!temp.grnItems.length){alert("Kam se kam ek item add karo");return;}
     const date=document.getElementById("grnDate").value||todayStr();
@@ -3486,14 +3584,14 @@ const StoreApp={
       entry.grnNo=(mode==="purchase"?genGrnNo():genReturnNo());
     }
     if(entry.kind==="internal_issue"){
-      const need={};entry.items.forEach(i=>{need[i.name]=(need[i.name]||0)+Number(i.qty||0);});
-      const sh=Object.keys(need).filter(n=>getStoreStock(n)<need[n]).map(n=>n+" (chahiye "+need[n]+", stock "+getStoreStock(n)+")");
+      const need={};entry.items.forEach(i=>{const o=need[i.name]=need[i.name]||{q:0,k:0,p:0};o.q+=Number(i.qty||0);o.k+=Number(i.qtyKg||0);o.p+=Number(i.qtyPk||0);});
+      const sh=[];Object.keys(need).forEach(n=>{const f=getStoreFmt(n),o=need[n];if(o.q>0&&f.pcs<o.q)sh.push(n+" Pcs (chahiye "+o.q+", stock "+f.pcs+")");if(o.k>0&&f.kg<o.k)sh.push(n+" Kg (chahiye "+o.k+", stock "+f.kg+")");if(o.p>0&&f.pk<o.p)sh.push(n+" Pack (chahiye "+o.p+", stock "+f.pk+")");});
       if(sh.length&&!confirm("⚠️ In items ka stock kam hai:\n"+sh.join("\n")+"\n\nPhir bhi Issue karna hai? (stock minus ho jayega)"))return;
     }
     state.grns.push(entry);persist("grns",state.grns);
     const ledgerType=mode==="purchase"?"grn_in":mode==="return"?"return_in":entry.kind;
     const party=mode==="purchase"?entry.supplier:mode==="return"?entry.programNo:entry.party;
-    entry.items.forEach(it=>{state.storeLedger.push({id:uid(),date,type:ledgerType,itemName:it.name,qty:it.qty,location:it.location||"",party:party||"",refNo:entry.grnNo,grnId:entry.id,remark,savedBy:state.currentUser.name,_ts:Date.now()});});
+    entry.items.forEach(it=>{state.storeLedger.push({id:uid(),date,type:ledgerType,itemName:it.name,qty:Number(it.qty)||0,qtyKg:Number(it.qtyKg)||0,qtyPk:Number(it.qtyPk)||0,location:it.location||"",party:party||"",refNo:entry.grnNo,grnId:entry.id,remark,savedBy:state.currentUser.name,_ts:Date.now()});});
     persist("store_ledger",state.storeLedger);
     alert(`✅ ${entry.grnNo} save ho gaya, stock update ho gaya`);
     temp.grnItems=[];
@@ -3507,8 +3605,8 @@ const StoreApp={
     const mine=l=>l.grnId?l.grnId===g.id:(l.refNo===g.grnNo&&l.type===typ);
     let warn=[];
     if(typ!=="internal_issue"){
-      const sub={};(state.storeLedger||[]).filter(mine).forEach(l=>{sub[l.itemName]=(sub[l.itemName]||0)+Number(l.qty||0);});
-      warn=Object.keys(sub).filter(n=>getStoreStock(n)-sub[n]<0).map(n=>n+" (abhi "+getStoreStock(n)+", delete ke baad "+Math.round((getStoreStock(n)-sub[n])*100)/100+")");
+      const sub={};(state.storeLedger||[]).filter(mine).forEach(l=>{const o=sub[l.itemName]=sub[l.itemName]||{q:0,k:0,p:0};o.q+=Number(l.qty||0);o.k+=Number(l.qtyKg||0);o.p+=Number(l.qtyPk||0);});
+      Object.keys(sub).forEach(n=>{const f=getStoreFmt(n),o=sub[n];if(o.q&&f.pcs-o.q<0)warn.push(n+" Pcs (abhi "+f.pcs+", delete ke baad "+Math.round((f.pcs-o.q)*100)/100+")");if(o.k&&f.kg-o.k<0)warn.push(n+" Kg (abhi "+f.kg+", delete ke baad "+Math.round((f.kg-o.k)*100)/100+")");if(o.p&&f.pk-o.p<0)warn.push(n+" Pack (abhi "+f.pk+", delete ke baad "+Math.round((f.pk-o.p)*100)/100+")");});
     }
     if(!confirm("Ye entry delete karni hai? Stock se bhi reverse ho jaayega."+(warn.length?"\n\n⚠️ In items ka stock MINUS ho jayega:\n"+warn.join("\n"):"")))return;
     moveToRecycleBin("grns",g);
@@ -3520,7 +3618,7 @@ const StoreApp={
   },
   printGrn(id){
     const g=state.grns.find(x=>x.id===id);if(!g){alert("Entry nahi mili");return;}
-    const rows=(g.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td style="text-align:right">${esc(i.qty)}</td></tr>`).join("");
+    const rows=(g.items||[]).map(i=>`<tr><td>${esc(i.name)}</td><td style="text-align:right">${Number(i.qty)?esc(i.qty):"—"}</td><td style="text-align:right">${Number(i.qtyKg)?esc(i.qtyKg):"—"}</td><td style="text-align:right">${Number(i.qtyPk)?esc(i.qtyPk):"—"}</td></tr>`).join("");
     const w=window.open("","_blank");
     if(!w){alert("Popup blocked! Popup allow karo.");return;}
     const kindLabel={purchase:"GRN",return:"Return from Plant",internal_issue:"Internal Issue",internal_receive:"Internal Receive"}[g.kind]||g.kind;
@@ -3539,7 +3637,7 @@ const StoreApp={
       <div class="bar"><button class="btn" onclick="window.print()">🖨️ Print</button><button class="btn" style="background:#555" onclick="window.close()">✕ Close</button></div>
       <h2>Jimit Pet LLP — ${kindLabel} #${esc(g.grnNo)}</h2>
       <div class="sub">Date: ${esc(fmtDate(g.date))} | ${refLabel} | By: ${esc(g.savedBy||"")}</div>
-      <table><thead><tr><th>Item</th><th style="text-align:right">Qty</th></tr></thead><tbody>${rows}</tbody></table>
+      <table><thead><tr><th>Item</th><th style="text-align:right">Qty (Pcs/Nos/Pkt)</th><th style="text-align:right">Qty (Kgs)</th><th style="text-align:right">Qty (Box/Bag/Bundle)</th></tr></thead><tbody>${rows}</tbody></table>
       ${g.remark?`<div style="margin-top:10px;font-size:12px;color:#666">Remark: ${esc(g.remark)}</div>`:""}
     </body></html>`);
     w.document.close();
@@ -3625,10 +3723,10 @@ function mtPlannerResultHtml(){
     const boxQty=pbq>0?Math.ceil(final/pbq):null;
     const stock=getStoreStock(name);
     const ok=stock>=final;
-    return`<tr><td><b>${esc(name)}</b>${accReplNote(res,name)}</td><td style="font-weight:700;color:#1565c0">${need}</td><td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateMtWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updateMtPerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100}</span>`}</td>${accReplBtns(true,name)}</tr>`;
+    return`<tr><td><b>${esc(name)}</b>${accReplNote(res,name)}</td>${accNeedCell(true,name,need,"")}<td><input class="inp" type="number" step="0.1" min="0" value="${pct}" style="width:80px;margin-bottom:0" onchange="App.updateMtWastagePct(${esc(JSON.stringify(String(name)))},this.value)"> %</td><td style="font-weight:800;color:#6a1b9a">${final}</td><td><input class="inp" type="number" step="1" min="0" value="${pbq||""}" placeholder="e.g. 100" style="width:90px;margin-bottom:0" onchange="App.updateMtPerBoxQty(${esc(JSON.stringify(String(name)))},this.value)"></td><td style="font-weight:800;color:#00838f">${boxQty!=null?boxQty+" Box":"—"}</td><td>${stock}</td><td>${ok?`<span style="color:#2e7d32;font-weight:700">✅ Available</span>`:`<span style="color:#c62828;font-weight:700">⚠️ Short by ${Math.round((final-stock)*100)/100}</span>`}</td>${accReplBtns(true,name)}</tr>`;
   }).join("");
   const missingHtml=res.missing.length?`<div style="background:#ffebee;border:1px solid #ef9a9a;border-radius:8px;padding:10px 14px;font-size:12px;color:#c62828;margin-top:12px">⚠️ In items ka MT BOM set nahi hai, inki calculation shamil nahi hui: ${res.missing.map(esc).join(", ")}</div>`:"";
-  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}${accExtraBar(res,true)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}</tbody></table>${missingHtml}</div>`;
+  return`<div style="margin-top:20px"><b style="font-size:14px;color:#1a237e">📦 Total Accessories Required (Store Stock ke saath)</b><div style="font-size:11px;color:#888;margin-top:4px">💡 Kharab hone wali accessories ke liye 'Extra %' daalo. 'Per Box Qty' bharo to 'Box Qty' khud calculate ho jaayegi (Final Qty ÷ Per Box Qty)</div>${accReplBanner(res)}${accExtraBar(res,true)}<table class="tbl" style="margin-top:8px"><thead><tr style="background:#37474f;color:#fff"><th>Accessory</th><th>Required Qty</th><th>Extra %</th><th>Final Qty</th><th>Per Box Qty</th><th>Box Qty</th><th>Current Store Stock</th><th>Status</th><th></th></tr></thead><tbody>${rows||`<tr><td colspan="9" style="text-align:center;color:#999;padding:12px">Koi accessory calculate nahi hui</td></tr>`}${accExtraRow(true)}</tbody></table>${missingHtml}</div>`;
 }
 const MtPlannerApp={
   loadMtPlannerFromPo(){
@@ -3702,13 +3800,14 @@ const MtPlannerApp={
     const {accTotals,missing}=plannerRecompute(true);
     const oldWastage=(temp.mtPlannerResult&&temp.mtPlannerResult.wastage)||{};
     const oldPerBox=(temp.mtPlannerResult&&temp.mtPlannerResult.perBoxQty)||{};
-    temp.mtPlannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.mtPlannerRepl||{}),extra:JSON.parse(JSON.stringify(temp.mtPlannerExtra||[]))};
+    temp.mtPlannerResult={accTotals,missing,wastage:oldWastage,perBoxQty:oldPerBox,repl:Object.assign({},temp.mtPlannerRepl||{}),extra:JSON.parse(JSON.stringify(temp.mtPlannerExtra||[]))};accPerBoxFill(temp.mtPlannerResult);
     renderTabContent();
   },
   updateMtPerBoxQty(name,val){
     if(!temp.mtPlannerResult)return;
     if(!temp.mtPlannerResult.perBoxQty)temp.mtPlannerResult.perBoxQty={};
     temp.mtPlannerResult.perBoxQty[name]=Math.max(0,Number(val)||0);
+    accPerBoxMemSet(name,temp.mtPlannerResult.perBoxQty[name]);
     renderTabContent();
   },
   updateMtWastagePct(name,val){
@@ -4368,7 +4467,7 @@ const MTPoApp={
       const autoItems=entry.items.map(it=>({itemDesc:it.itemDesc,qty:Number(it.qtyBox)||0,shortQty:0})).filter(it=>it.qty>0);
       if(autoItems.length){
         const{accTotals,missing}=computeMtBomTotals(autoItems);
-        const planEntry={id:uid(),programNo:genMtProgramNo(),date:todayStr(),items:autoItems,result:{accTotals,missing,wastage:{},perBoxQty:{}},status:"pending",savedAt:nowStr(),savedBy:state.currentUser.name,_ts:Date.now(),autoFromPoNo:entry.poNo};
+        const planEntry={id:uid(),programNo:genMtProgramNo(),date:todayStr(),items:autoItems,result:{accTotals,missing,wastage:{},perBoxQty:accPerBoxFor(accTotals)},status:"pending",savedAt:nowStr(),savedBy:state.currentUser.name,_ts:Date.now(),autoFromPoNo:entry.poNo};
         state.mtProductionPlans.push(planEntry);
         persist("mt_production_plans",state.mtProductionPlans);
         if(isEmailConfigured()){
@@ -5233,7 +5332,7 @@ const RecycleBinApp={
       const g=entry.item;
       const ledgerType=g.kind==="purchase"?"grn_in":g.kind==="return"?"return_in":g.kind;
       const party=g.kind==="purchase"?g.supplier:g.kind==="return"?g.programNo:g.party;
-      (g.items||[]).forEach(it=>{state.storeLedger.push({id:uid(),date:g.date,type:ledgerType,itemName:it.name,qty:it.qty,location:it.location||"",party:party||"",refNo:g.grnNo,remark:g.remark,savedBy:state.currentUser.name,_ts:Date.now()});});
+      (g.items||[]).forEach(it=>{state.storeLedger.push({id:uid(),date:g.date,type:ledgerType,itemName:it.name,qty:Number(it.qty)||0,qtyKg:Number(it.qtyKg)||0,qtyPk:Number(it.qtyPk)||0,location:it.location||"",party:party||"",refNo:g.grnNo,remark:g.remark,savedBy:state.currentUser.name,_ts:Date.now()});});
       persist("store_ledger",state.storeLedger);
     }
     state.recycleBin=state.recycleBin.filter(e=>e.id!==id);
@@ -6459,6 +6558,44 @@ const Cloud={
   persistCursor(){try{IDB.set("jpl_cloud_cursor",this.cursor);}catch(e){}},
   schedule(){if(this.saveTimer)clearTimeout(this.saveTimer);this.saveTimer=setTimeout(()=>this.tick(),1500);},
   // ── push
+  // ── ⚠️ CONFLICT WARNING: koi aur device/user ne wahi record badla ho aur aapka version uske upar save ho raha ho ──
+  noteConflict(ks,rid,data,by){
+    try{
+      const store=ks.slice(ks.indexOf("|")+1),d=data||{};
+      const lab=d.poNo||d.programNo||d.grnNo||d.challanNo||d.cartonNo||d.billNo||d.gpNo||d.name||d.itemDesc||d.productName||rid;
+      (this.conflictQ=this.conflictQ||[]).push(store+": "+lab+(by?" (kisne: "+by+")":""));
+      clearTimeout(this._cft);this._cft=setTimeout(()=>this.showConflictBanner(),800);
+    }catch(e){}
+  },
+  showConflictBanner(){
+    try{
+      const q=[...new Set(this.conflictQ||[])];this.conflictQ=[];if(!q.length)return;
+      try{auditEvent("Sync Conflict",q.slice(0,10).join(" | "));}catch(e){}
+      const old=document.getElementById("cloudConflict");if(old)old.remove();
+      const d=document.createElement("div");d.id="cloudConflict";
+      d.style.cssText="position:fixed;top:52px;left:50%;transform:translateX(-50%);z-index:9999;background:#fff3e0;color:#bf360c;border:2px solid #ff9800;padding:10px 16px;border-radius:12px;font-size:13px;box-shadow:0 4px 16px rgba(0,0,0,.3);max-width:92vw";
+      d.innerHTML='<b>⚠️ Sync Conflict</b> — ye record kisi aur device/user ne bhi badle the:<div style="margin:6px 0;font-size:12px">'+q.slice(0,6).map(x=>"• "+esc(x)).join("<br>")+(q.length>6?"<br>... aur "+(q.length-6):"")+'</div>Aapka version save ho gaya hai aur unka badlav overwrite ho sakta hai. Zaroori ho to record dobara check kar lo. <button style="margin-left:8px;background:#e65100;color:#fff;border:none;border-radius:10px;padding:3px 12px;cursor:pointer" onclick="this.parentNode.remove()">OK</button>';
+      document.body.appendChild(d);
+    }catch(e){}
+  },
+  async _conflictCheck(part){
+    const out=[];
+    try{
+      const by={};
+      part.forEach(([k,e])=>{if(!e||e.deleted)return;const kk=e.fy+"|"+e.store,b=this.base[kk];if(!b||!(e.rid in b.h))return;(by[kk]=by[kk]||[]).push(e);});
+      for(const kk of Object.keys(by)){
+        const es=by[kk],b=this.base[kk],enc=encodeURIComponent;
+        const rows=await this.rest("GET","jpl_records?select=rid,data,deleted,updated_by&fy=eq."+enc(es[0].fy)+"&store=eq."+enc(es[0].store)+"&rid=in."+enc("("+es.map(x=>'"'+x.rid+'"').join(",")+")"));
+        (rows||[]).forEach(r=>{
+          if(!r||r.deleted||!r.data)return;
+          const e=es.find(x=>x.rid===r.rid);if(!e)return;
+          const sh=cloudHash(cloudStable(r.data));
+          if(sh!==b.h[r.rid]&&sh!==e.h)out.push({kk,rid:r.rid,data:e.data,by:r.updated_by});
+        });
+      }
+    }catch(e){}
+    return out;
+  },
   async flush(){
     const keys=Object.keys(this.outbox);if(!keys.length)return;
     const groups={};
@@ -6474,7 +6611,9 @@ const Cloud={
           const part=ks.slice(i,i+200).map(k=>[k,this.outbox[k]]).filter(x=>x[1]);
           if(!part.length)continue;
           const rows=part.map(([k,e])=>({fy:e.fy,store:e.store,rid:e.rid,data:e.data,deleted:e.deleted,updated_by:this.session.email}));
+          const _cf=await this._conflictCheck(part);
           await this.rest("POST","jpl_records?on_conflict=fy,store,rid",rows,{Prefer:"resolution=merge-duplicates,return=minimal"});
+          _cf.forEach(c=>{this.conflicts.push({ks:c.kk,rid:c.rid,at:Date.now()});this.noteConflict(c.kk,c.rid,c.data,c.by);});
           const touched=new Set();
           for(const [k,e] of part){
             const kk=e.fy+"|"+e.store;const b=this.base[kk]||(this.base[kk]={mode:null,h:{}});
@@ -6550,7 +6689,7 @@ const Cloud={
       let ch=false;
       for(const r of rs){
         const k=ks+"|"+r.rid;
-        if(this.outbox[k]){this.conflicts.push({ks,rid:r.rid,at:Date.now()});this.skip(ks,r.rid,"device par bheji jaani baaki thi");continue;}
+        if(this.outbox[k]){this.conflicts.push({ks,rid:r.rid,at:Date.now()});this.skip(ks,r.rid,"device par bheji jaani baaki thi");try{const _h=r.data?cloudHash(cloudStable(r.data)):null;if(!r.deleted&&_h!==b.h[r.rid]&&_h!==this.outbox[k].h)this.noteConflict(ks,r.rid,this.outbox[k].data,r.updated_by);}catch(e){}continue;}
         if(r.deleted){
           if(idx.has(r.rid)){arr[idx.get(r.rid)]=null;idx.delete(r.rid);ch=true;}
           if(r.rid in b.h){delete b.h[r.rid];ch=true;}
@@ -8096,7 +8235,7 @@ function renderHomeTab(){
   const issueToday=_cnt(state.grns,g=>g.kind==="internal_issue"&&g.date===today);
   const rgpToday=_cnt(state.storeGatePasses,g=>g.type==="returnable"&&g.date===today),nrgpToday=_cnt(state.storeGatePasses,g=>g.type==="nonreturnable"&&g.date===today);
   const overdue=getMtOverdueList();
-  const low=getAllStoreItemNames().map(n=>({name:n,stock:getStoreStock(n),min:getMinStock(n)})).filter(r=>r.stock<r.min).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const low=getAllStoreItemNames().map(n=>({name:n,stock:getStorePrimary(n),min:getMinStock(n)})).filter(r=>r.stock<r.min).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
   let fg=getFinishGoodsLowList();
   const fgAll=fg.length;
   const fgCats=[...new Set([...(state.categories||[]),...fg.map(r=>r.category).filter(Boolean)])];
@@ -8131,14 +8270,14 @@ function renderHomeTab(){
 // ── MIN STOCK & PURCHASE LIST ──
 function msRows(){
   const q=(temp.msSearch||"").toLowerCase();
-  let rows=getAllStoreItemNames().filter(n=>!q||n.toLowerCase().includes(q)).map(n=>{const stock=getStoreStock(n),min=getMinStock(n);return{name:n,stock,min,custom:(state.storeItems||[]).some(i=>i.name===n&&Number(i.minStock)>0),short:Math.max(0,Math.round((min-stock)*100)/100),supplier:getItemSupplier(n)};});
+  let rows=getAllStoreItemNames().filter(n=>!q||n.toLowerCase().includes(q)).map(n=>{const stock=getStorePrimary(n),min=getMinStock(n);return{name:n,stock,min,custom:(state.storeItems||[]).some(i=>i.name===n&&Number(i.minStock)>0),short:Math.max(0,Math.round((min-stock)*100)/100),supplier:getItemSupplier(n)};});
   if(temp.msOnlyLow)rows=rows.filter(r=>r.stock<r.min);
   if(temp.msNoMin)rows=rows.filter(r=>!r.custom);
   return rows.sort((a,b)=>(b.stock<b.min)-(a.stock<a.min)||a.name.localeCompare(b.name));
 }
 function renderMinStockTab(){
   const rows=msRows();
-  const lowCount=getAllStoreItemNames().filter(n=>getStoreStock(n)<getMinStock(n)).length;
+  const lowCount=getAllStoreItemNames().filter(n=>getStorePrimary(n)<getMinStock(n)).length;
   const noMinCount=getAllStoreItemNames().filter(n=>!(state.storeItems||[]).some(i=>i.name===n&&Number(i.minStock)>0)).length;
   const body=rows.map(r=>{const low=r.stock<r.min;return`<tr style="${low?"background:#fff3e0":""}"><td><b>${esc(r.name)}</b></td><td style="text-align:right;font-weight:700;color:${r.stock<=0?"#c62828":low?"#e65100":"#2e7d32"}">${esc(r.stock)}</td><td style="text-align:right"><input class="inp" type="number" min="0" step="1" value="${r.custom?esc(r.min):""}" placeholder="${esc(r.min)}" style="width:100px;margin-bottom:0;text-align:right" onchange="App.setMinStock(decodeURIComponent('${encodeURIComponent(r.name)}'),this.value)" ${isRO()?"disabled":""}></td><td style="text-align:right;font-weight:800;color:#c62828">${low?esc(r.short):"—"}</td><td style="font-size:11px">${esc(r.supplier)||"—"}</td><td>${low?`<span class="badge" style="background:#e65100">MANGWANA</span>`:`<span style="color:#2e7d32;font-weight:700">✅ OK</span>`}</td></tr>`;}).join("")||`<tr><td colspan="6" style="text-align:center;color:#999;padding:20px">Koi item nahi mila</td></tr>`;
   return`<div class="card"><div class="card-title">🛒 Min Stock & Purchase List</div><div class="card-body">
@@ -8828,7 +8967,7 @@ function accPendingGrns(){
 function accGrnPanelHtml(){
   const list=accPendingGrns().slice(0,60);window.__grnPend=list.map(g=>g.id);
   if(!list.length)return`<div style="font-size:12px;color:#777;margin-bottom:10px">📥 GRN se Purchase Bill: abhi koi GRN baki nahi hai (sabke bill ban chuke hain).</div>`;
-  return`<details style="margin-bottom:12px"${temp.grnOpen?" open":""} ontoggle="App.grnToggle(this.open)"><summary style="cursor:pointer;font-weight:700;color:#1a237e">📥 GRN se Purchase Bill — ${list.length} GRN ka bill baki</summary><div style="max-height:260px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px;margin-top:6px;background:#fff"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff"><th></th><th>Date</th><th>GRN No</th><th>Supplier</th><th>Items</th><th></th></tr></thead><tbody>${list.map((g,i)=>`<tr><td><input type="checkbox" id="grnSel_${i}"></td><td>${esc(fmtDate(g.date))}</td><td><b>${esc(g.grnNo)}</b></td><td>${esc(g.supplier||"—")}</td><td style="font-size:11px">${esc((g.items||[]).map(x=>x.name+" ×"+x.qty).join(", "))}</td><td><button class="btn btn-sm btn-primary" onclick="App.abFromGrn([${i}])">🧾 Bill banao</button></td></tr>`).join("")}</tbody></table></div><div style="margin-top:6px"><button class="btn btn-sm btn-secondary" onclick="App.abFromGrnSelected()">Selected GRN se ek bill</button> <span style="font-size:11px;color:#777">(ek supplier ke kai GRN ka ek hi bill ho to)</span></div></details>`;
+  return`<details style="margin-bottom:12px"${temp.grnOpen?" open":""} ontoggle="App.grnToggle(this.open)"><summary style="cursor:pointer;font-weight:700;color:#1a237e">📥 GRN se Purchase Bill — ${list.length} GRN ka bill baki</summary><div style="max-height:260px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px;margin-top:6px;background:#fff"><table class="tbl" style="margin:0"><thead><tr style="background:#37474f;color:#fff"><th></th><th>Date</th><th>GRN No</th><th>Supplier</th><th>Items</th><th></th></tr></thead><tbody>${list.map((g,i)=>`<tr><td><input type="checkbox" id="grnSel_${i}"></td><td>${esc(fmtDate(g.date))}</td><td><b>${esc(g.grnNo)}</b></td><td>${esc(g.supplier||"—")}</td><td style="font-size:11px">${esc((g.items||[]).map(x=>x.name+" ×"+fmtQ(x)).join(", "))}</td><td><button class="btn btn-sm btn-primary" onclick="App.abFromGrn([${i}])">🧾 Bill banao</button></td></tr>`).join("")}</tbody></table></div><div style="margin-top:6px"><button class="btn btn-sm btn-secondary" onclick="App.abFromGrnSelected()">Selected GRN se ek bill</button> <span style="font-size:11px;color:#777">(ek supplier ke kai GRN ka ek hi bill ho to)</span></div></details>`;
 }
 
 function accBillsListHtml(){
@@ -9082,7 +9221,7 @@ const AccApp={
     gs.sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.grnNo).localeCompare(String(b.grnNo)));
     const sup=gs[0].supplier||"";
     if(gs.some(g=>(g.supplier||"")!==sup)){alert("Ek bill me sirf ek hi supplier ke GRN jod sakte ho");return;}
-    const items=[];gs.forEach(g=>(g.items||[]).forEach(x=>items.push(x.name+" ×"+x.qty)));
+    const items=[];gs.forEach(g=>(g.items||[]).forEach(x=>items.push(x.name+" ×"+fmtQ(x))));
     temp.abEdit=null;temp.abPre={kind:"purchase",date:gs.map(g=>g.date).sort().slice(-1)[0],partyName:sup,challanNo:gs.map(g=>g.grnNo).join(", "),remark:"GRN: "+items.join(", "),grnIds:gs.map(g=>g.id)};
     temp.grnOpen=false;renderTabContent();window.scrollTo({top:0,behavior:"smooth"});
   },
@@ -9928,8 +10067,8 @@ const StoreV2App={
     let title="",headers=[],rows=[],fname="",sub="Printed: "+nowStr();
     if(kind==="inv"){
       title="Jimit Pet LLP - Inventory Stock Report";fname="inventory_stock";
-      headers=["Item Name","Category","Batch","Location","Supplier","Min Stock","Current Stock","Status"];
-      rows=inventoryStockRows().map(x=>{const mn=getMinStock(x.name);return[x.name,x.category||"",x.batches.join(", "),x.location||"",x.supplier||"",mn,x.stock,x.stock<=0?"OUT":x.stock<mn?"LOW":"OK"];});
+      headers=["Item Name","Category","Batch","Location","Supplier","Min Stock","Stock (Pcs/Nos/Pkt)","Stock (Kgs)","Stock (Box/Bag/Bundle)","Status"];
+      rows=inventoryStockRows().map(x=>{const mn=getMinStock(x.name);const f=x.fmt||getStoreFmt(x.name);return[x.name,x.category||"",x.batches.join(", "),x.location||"",x.supplier||"",mn,f.showPcs?f.pcs:"",f.showKg?f.kg:"",f.showPk?f.pk:"",x.stock<=0?"OUT":x.stock<mn?"LOW":"OK"];});
       if(temp.invSearch)sub+=" | Search: "+temp.invSearch;
       if(temp.invProductFilter)sub+=" | Product: "+temp.invProductFilter;
       if(temp.invBatchFilter)sub+=" | Batch: "+temp.invBatchFilter;
@@ -9937,15 +10076,15 @@ const StoreV2App={
     }else if(kind==="move"){
       title="Jimit Pet LLP - Stock Movement History";fname="stock_movements";
       const TL={grn_in:"GRN In",return_in:"Return In",plan_out:"Plan Out",manual_adjust:"Manual Adjust",internal_issue:"Internal Issue",internal_receive:"Internal Receive"};
-      headers=["Date","Type","Item","Qty (+/-)","Party/Program","Location","Ref No","Remark"];
-      rows=inventoryMoves().map(l=>{const q=Number(l.qty)||0;return[l.date||"",TL[l.type]||l.type,l.itemName||"",(l.type==="plan_out"||l.type==="internal_issue")?-q:q,l.party||"",l.location||"",l.refNo||"",l.remark||""];});
+      headers=["Date","Type","Item","Qty Pcs/Nos/Pkt (+/-)","Qty Kgs (+/-)","Qty Box/Bag/Bundle (+/-)","Party/Program","Location","Ref No","Remark"];
+      rows=inventoryMoves().map(l=>{const sg=(l.type==="plan_out"||l.type==="internal_issue")?-1:1,q=Number(l.qty)||0,k=Number(l.qtyKg)||0,pk=Number(l.qtyPk)||0;return[l.date||"",TL[l.type]||l.type,l.itemName||"",sg*q,k?sg*k:"",pk?sg*pk:"",l.party||"",l.location||"",l.refNo||"",l.remark||""];});
       if(temp.invMoveFrom||temp.invMoveTo)sub+=" | "+(temp.invMoveFrom||"...")+" to "+(temp.invMoveTo||"...");
       if(temp.invMoveItem)sub+=" | Item: "+temp.invMoveItem;
     }else if(kind==="grn"){
       title="Jimit Pet LLP - GRN / Return / Internal History";fname="grn_history";
       const KL={purchase:"GRN",return:"Return",internal_issue:"Internal Issue",internal_receive:"Internal Receive"};
-      headers=["Date","Type","No.","Supplier/Program/Party","Bill No","Vehicle No","PO Ref","Item","Qty","Rate","Location","By","Remark"];
-      grnHistoryList().forEach(g=>{const ref=g.kind==="purchase"?(g.supplier||""):g.kind==="return"?(g.programNo||""):((g.challanNo||"")+(g.party?" ("+g.party+")":""));(g.items||[]).forEach(i=>rows.push([g.date||"",KL[g.kind]||g.kind,g.grnNo||"",ref,g.billNo||"",g.vehicleNo||"",g.poRef||"",i.name,Number(i.qty)||0,i.rate?Number(i.rate):"",i.location||"",g.savedBy||"",g.remark||""]));});
+      headers=["Date","Type","No.","Supplier/Program/Party","Bill No","Vehicle No","PO Ref","Item","Qty (Pcs/Nos/Pkt)","Qty (Kgs)","Qty (Box/Bag/Bundle)","Rate","Location","By","Remark"];
+      grnHistoryList().forEach(g=>{const ref=g.kind==="purchase"?(g.supplier||""):g.kind==="return"?(g.programNo||""):((g.challanNo||"")+(g.party?" ("+g.party+")":""));(g.items||[]).forEach(i=>rows.push([g.date||"",KL[g.kind]||g.kind,g.grnNo||"",ref,g.billNo||"",g.vehicleNo||"",g.poRef||"",i.name,Number(i.qty)||"",Number(i.qtyKg)||"",Number(i.qtyPk)||"",i.rate?Number(i.rate):"",i.location||"",g.savedBy||"",g.remark||""]));});
     }else if(kind==="ms"){
       title="Jimit Pet LLP - Purchase List (Supplier-wise)";fname="purchase_list";
       headers=["Supplier","Accessory","Current Stock","Minimum","Pending Programs ki Zaroorat","Order Qty"];
