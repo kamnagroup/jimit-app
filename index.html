@@ -11373,11 +11373,15 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
+const APP_BUILD="20261212-5";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
     var had=!!navigator.serviceWorker.controller;
-    navigator.serviceWorker.register("sw.js").catch(function(){});
+    var swReg=null;
+    navigator.serviceWorker.register("sw.js").then(function(r){swReg=r;}).catch(function(){});
+    // Chhota version tag (kaun se PC par kaun sa version chal raha hai wo pata chale)
+    try{var vt=document.createElement("div");vt.id="appBuildTag";vt.textContent="v"+APP_BUILD;vt.style.cssText="position:fixed;right:6px;bottom:2px;font:10px sans-serif;color:#888;opacity:.55;z-index:5;pointer-events:none";document.body.appendChild(vt);}catch(e){}
     // 🔄 Update: Main PC par "Reload" button dikhega (aap dabaoge). Baaki sab device par ye apne aap reload ho jayega
     // (jab user kuch type/click nahi kar raha ho, taaki beech ka kaam na jaye).
     var lastAct=Date.now();
@@ -11406,14 +11410,41 @@ window.App=App; window.AC=AC;
         location.reload();
       },5000);
     }
-    navigator.serviceWorker.addEventListener("controllerchange",function(){
-      if(!had||document.getElementById("pwaUpdBar"))return;
+    function announceUpdate(){
+      if(document.getElementById("pwaUpdBar"))return;
       if(!isMainPc()){autoReloadWhenIdle();return;}
       var b=document.createElement("div");b.id="pwaUpdBar";
       b.style.cssText="position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1a237e;color:#fff;padding:10px 16px;border-radius:10px;z-index:99999;font:13px sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.35)";
       b.innerHTML='🔄 Naya version aaya hai &nbsp;<button style="margin-left:6px;padding:4px 12px;border:none;border-radius:6px;background:#fff;color:#1a237e;font-weight:700;cursor:pointer" onclick="location.reload()">Reload</button>';
       document.body.appendChild(b);
+    }
+    navigator.serviceWorker.addEventListener("controllerchange",function(){
+      if(!had)return;
+      announceUpdate();
     });
+    // 🔎 Naye version ki khud jaanch: sw.js badle ya na badle, index.html ka naya build mile to bata do / idle me khud reload.
+    // (Purani problem: sirf sw.js badalne par hi update pata chalta tha, lamba khula PC purana hi chalta rehta tha.)
+    var lastTag=null,lastFull=0;
+    function checkNewBuild(){
+      if(document.getElementById("pwaUpdBar"))return;
+      try{if(swReg)swReg.update().catch(function(){});}catch(e){}
+      function fullCheck(){
+        lastFull=Date.now();
+        return fetch("index.html",{cache:"no-store"}).then(function(r){return r.text();}).then(function(x){
+          var m=x.match(/APP_BUILD\s*=\s*"([^"]+)"/);
+          if(m&&m[1]!==APP_BUILD)announceUpdate();
+        });
+      }
+      fetch("index.html",{method:"HEAD",cache:"no-store"}).then(function(r){
+        var t=(r.headers.get("etag")||"")+"|"+(r.headers.get("last-modified")||"");
+        if(t==="|"){ if(Date.now()-lastFull>30*60*1000)return fullCheck(); return; }
+        if(t!==lastTag){lastTag=t;return fullCheck();}
+      }).catch(function(){});
+    }
+    setTimeout(checkNewBuild,30000);
+    setInterval(checkNewBuild,10*60*1000);
+    document.addEventListener("visibilitychange",function(){if(!document.hidden)setTimeout(checkNewBuild,1500);});
+    window.addEventListener("focus",function(){setTimeout(checkNewBuild,1500);});
     if(navigator.storage&&navigator.storage.persist){navigator.storage.persist().catch(function(){});}
   });
 })();
