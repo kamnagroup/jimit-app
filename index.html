@@ -823,12 +823,72 @@ function renderAuditLogTab(){
   <div style="font-size:11px;color:#888;margin-bottom:6px">Latest ${list.length} / total ${all.length} entries dikh rahi hain. Poori list Excel/PDF me aayegi. (Sirf wahi kaam likhe jate hain jinse data badla ho.)</div>
   <div style="max-height:620px;overflow:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#1a237e;color:#fff;position:sticky;top:0"><th>Time</th><th>User</th><th>Device</th><th>Tab</th><th>Action</th><th>Detail</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
 }
-// ── LOGIN LOCK: 3 galat attempt = us device par 1 ghanta band ──
-const _LK="jpl_login_lock";
-function _lkGet(){try{return JSON.parse(localStorage.getItem(_LK)||"{}");}catch(e){return{};}}
-function _loginLockInfo(){const d=_lkGet();if(d.until){if(Date.now()<d.until)return{locked:true,mins:Math.max(1,Math.ceil((d.until-Date.now())/60000))};try{localStorage.removeItem(_LK);}catch(e){}}return{locked:false};}
-function _loginFailAdd(){const d=_lkGet(),n=(d.until?0:(d.fails||0))+1,nd={fails:n};if(n>=3)nd.until=Date.now()+3600000;try{localStorage.setItem(_LK,JSON.stringify(nd));}catch(e){}return n;}
-function _loginLockReset(){try{localStorage.removeItem(_LK);}catch(e){}}
+// ── LOGIN LOCK: 3 galat attempt = sirf ussi USER ka us device par 1 ghanta login band (baaki users chalte rahenge) ──
+// Galat/anjaan username baar-baar daalne par sirf "anjaan naam" wala bucket band hota hai, asli users nahi.
+const _LK="jpl_login_lock",_LK_MAX=3,_LK_MS=3600000;
+function _lkAll(){try{const d=JSON.parse(localStorage.getItem(_LK)||"{}");return(d&&d.k&&typeof d.k==="object")?d:{k:{}};}catch(e){return{k:{}};}}
+function _lkSave(d){try{localStorage.setItem(_LK,JSON.stringify(d));}catch(e){}}
+function _lkKey(u){const n=String(u==null?"":u);return((state.users||[]).some(function(x){return x.username===n;}))?"u:"+n:"?";}
+function _loginLockInfo(u){
+  const d=_lkAll(),key=_lkKey(u),e=d.k[key];
+  if(e&&e.until){
+    if(Date.now()<e.until)return{locked:true,key:key,mins:Math.max(1,Math.ceil((e.until-Date.now())/60000))};
+    delete d.k[key];_lkSave(d);
+  }
+  return{locked:false,key:key};
+}
+function _loginFailAdd(u){
+  const d=_lkAll(),key=_lkKey(u),e=d.k[key]||{},n=((e.until&&Date.now()>=e.until)?0:(e.fails||0))+1,ne={fails:n};
+  if(n>=_LK_MAX)ne.until=Date.now()+_LK_MS;
+  d.k[key]=ne;_lkSave(d);return n;
+}
+function _loginLockReset(u){
+  if(u===undefined){try{localStorage.removeItem(_LK);}catch(e){}return;}
+  const d=_lkAll();delete d.k[_lkKey(u)];_lkSave(d);
+}
+function _loginLockMsg(lk,u){
+  const link=' <a href="javascript:void(0)" style="color:#1a237e;text-decoration:underline;font-weight:700" onclick="App.openLoginUnlock()">🔓 Admin se unlock karwao</a>';
+  if(lk.key==="?")return"🔒 Galat username baar-baar daalne se naye/galat naam se login "+lk.mins+" minute ke liye band hai. Apna sahi username daalkar login kar sakte ho.";
+  return"🔒 \""+esc(u)+"\" ka login 1 ghante ke liye band hai (lagbhag "+lk.mins+" minute baki). Baaki users login kar sakte hain."+link;
+}
+// Admin ke cloud id + password + 2-step code se lock hatao (session save nahi hota)
+async function loginUnlockCheck(userOrEmail,password,code){
+  const email=String(userOrEmail||"").trim().toLowerCase(),em=email.includes("@")?email:email+"@jimitpet.app";
+  if(!email||!password)throw new Error("Cloud admin ka naam aur password daalo");
+  const res=await cloudFetch(CLOUD_URL+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:CLOUD_KEY,"Content-Type":"application/json"},body:JSON.stringify({email:em,password:password})});
+  const txt=await res.text();let j=null;try{j=JSON.parse(txt);}catch(e){}
+  if(!res.ok)throw new Error((j&&(j.error_description||j.msg||j.message))||("Login fail ("+res.status+")"));
+  const role=((j.user||{}).app_metadata||{}).jpl_role;
+  if(role!=="admin")throw new Error("Sirf admin ke cloud id se unlock ho sakta hai");
+  let fs=(j.user||{}).factors;
+  if(!Array.isArray(fs)){try{const uu=await Cloud._mfaCall("GET","user",j.access_token);fs=uu.factors||[];}catch(e){fs=[];}}
+  fs=fs.filter(function(x){return x.factor_type==="totp"&&x.status==="verified";});
+  if(fs.length&&jwtAal(j.access_token)!=="aal2")await Cloud._mfaChallengeVerify(fs[0].id,j.access_token,code);
+  try{await Cloud._mfaCall("POST","logout",j.access_token,{});}catch(e){}
+  return true;
+}
+const LoginUnlockApp={
+  openLoginUnlock(){
+    const old=document.getElementById("luDlg");if(old)old.remove();
+    const d=document.createElement("div");d.id="luDlg";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:100000;display:flex;align-items:center;justify-content:center;padding:14px";
+    d.innerHTML='<div style="background:#fff;border-radius:12px;max-width:380px;width:100%;padding:16px;color:#222"><div style="font-size:16px;font-weight:800;color:#1a237e;margin-bottom:4px">🔓 Admin se Login Unlock</div><div style="font-size:12px;color:#666;margin-bottom:10px">Admin ka <b>Cloud</b> naam, password aur authenticator ka 6 digit code daalo. Ye sirf unlock ke liye hai, is device par cloud login save nahi hota. Internet chahiye.</div><label class="lbl" style="margin-top:0">Cloud admin naam / email</label><input class="inp" id="luUser" autocomplete="off"><label class="lbl">Password</label><input class="inp" id="luPass" type="password" autocomplete="off"><label class="lbl">2-step code (6 digit)</label><input class="inp" id="luCode" inputmode="numeric" maxlength="6" autocomplete="off" onkeydown="if(event.key===\'Enter\')App.doLoginUnlock()"><div id="luMsg" style="font-size:12px;margin-top:8px;min-height:16px"></div><div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px"><button class="btn btn-secondary" onclick="document.getElementById(\'luDlg\').remove()">Cancel</button><button class="btn btn-primary" id="luBtn" onclick="App.doLoginUnlock()">🔓 Unlock karo</button></div></div>';
+    document.body.appendChild(d);setTimeout(function(){const i=document.getElementById("luUser");if(i)i.focus();},50);
+  },
+  async doLoginUnlock(){
+    const g=function(id){return(document.getElementById(id)||{}).value||"";},msg=document.getElementById("luMsg"),btn=document.getElementById("luBtn");
+    if(btn)btn.disabled=true;if(msg){msg.style.color="#555";msg.textContent="Jaanch ho rahi hai...";}
+    try{
+      await loginUnlockCheck(g("luUser"),g("luPass"),g("luCode"));
+      _loginLockReset();
+      try{auditEvent("Login Unlock","Admin cloud id se login lock hataya",{name:g("luUser")||"-",role:"admin"});}catch(e){}
+      const dlg=document.getElementById("luDlg");if(dlg)dlg.remove();
+      const el=document.getElementById("loginErr");if(el){el.style.display="block";el.style.background="#e8f5e9";el.style.color="#2e7d32";el.textContent="✅ Lock khul gaya. Ab login kar sakte ho.";}
+    }catch(e){
+      if(msg){msg.style.color="#c62828";msg.textContent="⚠️ "+(e&&e.message?e.message:"Unlock nahi hua (internet check karo)");}
+      if(btn)btn.disabled=false;
+    }
+  }
+};
 // ── AUTO LOGOUT: 5 min koi kaam nahi ──
 let _lastAct=Date.now(),_idleBar=null;
 function _idleHide(){if(_idleBar){_idleBar.remove();_idleBar=null;}}
@@ -1918,7 +1978,7 @@ function shellHtml(){
     {key:"store",label:"🏬 Store",perm:"store"},
     {key:"inventoryStock",label:"📦 Inventory Stock",perm:"inventoryStock"},{key:"canMake",label:"✅ Can Make Report",perm:"canMake"},{key:"accParty",label:"👥 Party Master",perm:"accounts"},{key:"accBills",label:"🧾 Bills (Sale / Purchase)",perm:"accounts"},{key:"accPay",label:"💵 Receipt / Payment",perm:"accounts"},{key:"accRates",label:"🏷️ Item Rates",perm:"accounts"},{key:"accOut",label:"📊 Accounts (Ledger / Ageing)",perm:"accounts"},{key:"invoice",label:"🧾 Invoice",perm:"invoice"},{key:"creditNote",label:"↩️ Credit Note",perm:"invoice"},{key:"debitNote",label:"📑 Debit Note",perm:"invoice"},{key:"productionReport",label:"📊 Production Report",perm:"productionReport"},{key:"minStock",label:"🛒 Min Stock & Purchase",perm:"minStock"},{key:"mtReport",label:"📈 MT Delivery Report",perm:"mtReport"},{key:"programStock",label:"✅ Program Stock Check",perm:"programStock"},
     {key:"payEntry",label:"📝 Daily Entry",perm:"payrollEntry"},{key:"paySumDaily",label:"📅 Daily Summary",perm:"payrollEntry"},
-    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"}]:[])
+    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"},{key:"payPf",label:"🏦 PF Challan",perm:"userManagement"}]:[])
   ].filter(t=>t.perm==="accounts"?canAcc():t.perm==="payrollEntry"?payCanEntry():can(t.perm));
   // ── TAB GROUPS (sirf navigation grouping; tabs ka kaam same hai) ──
   const TAB_GROUPS=[
@@ -1928,7 +1988,7 @@ function shellHtml(){
     {k:"mtGrp",label:"🏪 MT",keys:["mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","mtPlanner","mtSalesDashboard","mtReport"]},
     {k:"storeGrp",label:"🏬 STORE/REPORTS",keys:["store","inventoryStock","canMake","productionReport","minStock","programStock"]},
     {k:"accGrp",label:"💰 ACCOUNTS",keys:["accParty","accBills","accPay","accRates","accOut"]},
-    {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","paySumDaily","payroll","paySummary","payBonus","payAdvance","payWorkers"]},
+    {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","paySumDaily","payroll","paySummary","payBonus","payAdvance","payWorkers","payPf"]},
     {k:"adminGrp",label:"🛠️ UTILITY",keys:["userManagement","recycleBin","yearEnd","auditLog","periodReport"]}
   ];
   window.__tabGroups={};
@@ -1974,7 +2034,7 @@ function renderTabContent(){
   const fns={packing:renderPackingTab,pendingStock:renderPendingStockTab,stockSummary:renderStockSummaryTab,
     dispatch:renderDispatchTab,dispatchRegister:renderDispatchRegisterTab,gatePass:renderGatePassTab,po:renderPOTab,
     pendingOrder:renderPendingOrderTab,orderVsAvailable:renderOrderVsAvailableTab,mtPo:renderMTPoTab,mtDispatch:renderMTDispatchTab,
-    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab};
+    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab,payPf:renderPayPfTab};
   el.innerHTML=(fns[state.activeTab]||(() =>""))();
   ownerSanitize();
   const mr=document.getElementById("modalRoot");if(mr)mr.innerHTML=renderItemMasterModal()+renderMtItemModal();
@@ -5691,17 +5751,19 @@ const AuthApp={
   },
   async login(){
     const u=document.getElementById("loginUser").value,p=document.getElementById("loginPass").value,el=document.getElementById("loginErr");
-    const lk=_loginLockInfo();
-    if(lk.locked){el.style.display="block";el.textContent="🔒 Is device par login 1 ghante ke liye band hai. Lagbhag "+lk.mins+" minute baad dobara try karo.";return;}
+    el.style.background="#ffebee";el.style.color="#c62828";
+    const lk=_loginLockInfo(u);
+    if(lk.locked){el.style.display="block";el.innerHTML=_loginLockMsg(lk,u);return;}
     const found=state.users.find(x=>x.username===u);let good=false;
     if(found&&found.passwordHash){const hash=await hashPassword(p,found.salt);good=(hash===found.passwordHash);}
     else if(found&&found.password&&found.password===p)good=true;
-    if(good){_loginLockReset();_lastAct=Date.now();state.currentUser=found;auditEvent("Login","Login ho gaya",found);if(found.role==="admin"){try{autoEanAll();}catch(e){}}afterLoginSetup(found);render();return;}
-    const n=_loginFailAdd();
-    auditEvent("Login FAIL","Galat username/password: '"+u+"' (attempt "+n+"/3)",{name:u||"-",role:"-"});
-    if(n>=3)auditEvent("Login Lock","3 galat attempt — is device par 1 ghante ke liye login band",{name:u||"-",role:"-"});
+    if(good){_loginLockReset(u);_lastAct=Date.now();state.currentUser=found;auditEvent("Login","Login ho gaya",found);if(found.role==="admin"){try{autoEanAll();}catch(e){}}afterLoginSetup(found);render();return;}
+    const n=_loginFailAdd(u);
+    auditEvent("Login FAIL","Galat username/password: '"+u+"' (attempt "+n+"/"+_LK_MAX+")",{name:u||"-",role:"-"});
+    if(n>=_LK_MAX)auditEvent("Login Lock",_lkKey(u)==="?"?"Galat/anjaan username se "+_LK_MAX+" attempt — us naam wala login 1 ghante band":"'"+u+"' ke "+_LK_MAX+" galat attempt — us user ka login 1 ghante band",{name:u||"-",role:"-"});
     el.style.display="block";
-    el.textContent=n>=3?"🔒 3 baar galat password. Is device par login 1 ghante ke liye band ho gaya.":"⚠️ Invalid username or password ("+n+"/3 attempts)";
+    if(n>=_LK_MAX){el.innerHTML=_loginLockMsg(_loginLockInfo(u),u);}
+    else el.textContent="⚠️ Invalid username or password ("+n+"/"+_LK_MAX+" attempts)";
   },
   logout(){if(state.currentUser&&!window._autoLo)auditEvent("Logout","Manual logout");window._autoLo=false;try{localStorage.removeItem("jpl_owner_remember");}catch(e){}if(Cloud.role==="owner")Cloud.disconnect();state.currentUser=null;state.activeTab="";temp.tabHistory=[];temp.editPackingId=null;render();},
   fySwitch(){if(confirm("Year badalne ke liye logout hoga aur year select screen aayegi. Continue?"))fyChangeYear();},
@@ -7436,7 +7498,7 @@ const CloudFilesApp={
 // Payment formula (Excel jaisa): mahine ke total minute -> 10 min me round -> Rate x minute / 720  (rate = 12 ghante ke din ka). OT ka extra rate nahi.
 const PAY_TEAMS=["Company","Nepal","Shivvan"];
 const PAY_TYPES={hourly:"Hourly — rate 12 ghante ke din ka",perDay:"Per day fix — kitne bhi ghante, din ka fix rate",fixed:"Fixed amount (dikhega)",fixedHidden:"Fixed (amount nahi dikhega)",attOnly:"Sirf Attendance (payment nahi)"};
-const PAY_TAB_KEYS=["payEntry","paySumDaily","payroll","paySummary","payBonus","payWorkers","payAdvance"];
+const PAY_TAB_KEYS=["payEntry","paySumDaily","payroll","paySummary","payBonus","payWorkers","payAdvance","payPf"];
 const PAY_FILL_IN="08:00",PAY_FILL_OUT="20:00";
 const PAY_SUM_COLS=[["Nepal","NEPAL TEAM"],["Company","COMPANY"],["Shivvan","SHIVBHAN TEAM"]];
 const PAY_MONTHS_EN=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -7592,9 +7654,10 @@ function payCalc(w,month){
   else if(ew.type==="perDay")gross=payNum(ew.rate)*pd;
   else if(ew.type==="fixed")gross=(payMonthActive(month)&&payListedMonth(w,month))?payNum(ew.fixed):0;
   else show=false;
-  const net=show?payWhole(gross-adv-gate):0;
+  const pfc=show?payPfCalc(w,month,gross):{on:false,ee:0},pf=pfc.on?pfc.ee:0;
+  const net=show?payWhole(gross-adv-gate-pf):0;
   const H=Math.floor(rm/60),M=rm%60;
-  return{rec:rec,days:days,pd:pd,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
+  return{rec:rec,days:days,pd:pd,mins:mins,rm:rm,gross:gross,adv:adv,gate:gate,pf:pf,net:net,show:show,dd:Math.floor(H/12),dh:H%12,dm:M};
 }
 // advance ledger: month tak (us mahine ka kata shamil) kitna diya, kitna kata, kitna baaki
 function payAdvBal(wid,month){
@@ -7605,7 +7668,7 @@ function payAdvBal(wid,month){
   return{given:given,ded:ded,bal:given-ded};
 }
 function paySubNav(cur){
-  const items=[["payEntry","📝 Daily Entry"],["paySumDaily","📅 Daily Summary"],["payroll","💰 Payroll & Slip"],["paySummary","📊 Monthly Summary"],["payBonus","🎁 Diwali Bonus"],["payAdvance","💸 Advance"],["payWorkers","👥 Workers"]].filter(function(i){return tabAllowed(i[0]);});
+  const items=[["payEntry","📝 Daily Entry"],["paySumDaily","📅 Daily Summary"],["payroll","💰 Payroll & Slip"],["paySummary","📊 Monthly Summary"],["payBonus","🎁 Diwali Bonus"],["payAdvance","💸 Advance"],["payWorkers","👥 Workers"],["payPf","🏦 PF Challan"]].filter(function(i){return tabAllowed(i[0]);});
   return`<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px">${items.map(function(i){return`<button class="btn btn-sm" style="background:${i[0]===cur?"#1a237e":"#e8eaf6"};color:${i[0]===cur?"#fff":"#1a237e"}" onclick="App.switchTab('${i[0]}')">${i[1]}</button>`;}).join("")}</div>`;
 }
 function payDeny(){return!isAdminU()?`<div class="card"><div class="card-body">🔒 Payroll sirf admin ke liye hai.</div></div>`:"";}
@@ -7799,9 +7862,9 @@ function payRowsHtml(month,team,edit,dayMode){
     const advCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.adv||""}" ${locked?"disabled":""} placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'adv',this.value)">`:(c.adv?payFmt(c.adv):""));
     const gateCell=noPay?"—":(edit?`<input type="number" class="inp" min="0" value="${c.gate||""}" ${locked?"disabled":""} placeholder="0" style="margin:0;width:90px" onchange="App.payEditDed(${w.id},'gate',this.value)">`:(c.gate?payFmt(c.gate):""));
     const modeTxt=noPay?"":(w.mode==="bank"?`${esc(w.ac||"")}<div style="font-size:10px;color:#666">${esc(w.ifsc||"")} · ${esc(w.bank||"")}</div>`:`<b>CASH</b>`);
-    body+=`<tr><td>${sr}</td><td><b>${esc(w.name)}</b>${!payInWindow(w,month)?` <span style="font-size:10px;color:#c62828">(chhoda)</span>`:""}</td><td>${fd(hr12?c.rm/720:c.days)}</td><td>${payHm(c.mins)}</td><td>${rateTxt}</td>
+    body+=`<tr><td>${sr}</td><td><b>${esc(w.name)}</b>${!payInWindow(w,month)?` <span style="font-size:10px;color:#c62828">(chhoda)</span>`:""}<div style="font-size:10px;color:#888">${esc(w.empId||"")}</div></td><td>${fd(hr12?c.rm/720:c.days)}</td><td>${payHm(c.mins)}</td><td>${rateTxt}</td>
       <td>${noPay?"—":payFmt(c.gross)}</td><td>${advCell}</td><td>${gateCell}</td>
-      <td style="font-weight:800;color:#1b5e20">${noPay?(w.type==="attOnly"?"":"—"):payFmt0(c.net)}</td>
+      <td style="font-weight:800;color:#1b5e20">${noPay?(w.type==="attOnly"?"":"—"):payFmt0(c.net)}${(!noPay&&c.pf)?`<div style="font-size:10px;font-weight:600;color:#6a1b9a">PF − ${payFmt0(c.pf)}</div>`:""}</td>
       <td style="font-size:12px;${bal<0?"color:#c62828":bal>0?"color:#e65100":"color:#aaa"}">${noPay?"":(bal===0?"—":payFmt(bal))}</td><td style="font-size:12px">${modeTxt}</td>
       ${edit?`<td>${noPay?"":`<label style="display:flex;align-items:center;gap:4px;font-size:12px;${locked?"":"opacity:.5"}"><input type="checkbox" ${paidM[w.id]?"checked":""} ${locked?"":"disabled"} title="${locked?"Payment ho gaya to tick karo":"Paid mark karne ke liye pehle mahina Lock karo"}" onchange="App.payTogglePaid(${w.id},this.checked)" style="width:18px;height:18px"> Paid</label>`}</td><td>${noPay?"":`<button class="btn btn-sm btn-primary" onclick="App.paySlip(${w.id})">🖨️ Slip</button>`}</td>`:""}</tr>`;
   });
@@ -7823,8 +7886,141 @@ function payPaySplit(month,team){
   });
   return{b:b,c:c,miss:miss,tot:tot,paid:paid};
 }
+
+// ══════════ 👷 EMPLOYEE ID (kabhi dobara nahi aati) + PF ══════════
+function payEmpNum(id){const m=String(id||"").match(/(\d+)\s*$/);return m?Number(m[1]):0;}
+function payEmpFmt(n){return"EMP-"+String(n).padStart(4,"0");}
+function payEmpMax(){
+  const st=state.appSettings||{};let mx=Number(st.payEmpNext)||0;
+  payWorkersAll().forEach(function(w){mx=Math.max(mx,payEmpNum(w.empId));});
+  (st.payEmpRetired||[]).forEach(function(r){mx=Math.max(mx,payEmpNum(r.empId));});
+  return mx;
+}
+function payIssueEmpId(){
+  const st=state.appSettings=state.appSettings||{},n=payEmpMax()+1;
+  st.payEmpNext=n;persist("app_settings",state.appSettings);return payEmpFmt(n);
+}
+// jinke paas ID nahi hai unko kaam shuru hone ke order me ID de do (sirf ek baar chalta hai)
+function payEnsureEmpIds(){
+  try{
+    const ws=payWorkersAll(),need=ws.filter(function(w){return!w.empId;});
+    if(!need.length||!isAdminU())return;
+    const st=state.appSettings=state.appSettings||{};let mx=payEmpMax();
+    need.slice().sort(function(a,b){return String(a.joinMonth||"").localeCompare(String(b.joinMonth||""))||String(a.team||"").localeCompare(String(b.team||""))||String(a.name||"").localeCompare(String(b.name||""));}).forEach(function(w){mx++;w.empId=payEmpFmt(mx);});
+    st.payEmpNext=mx;persist("pay_workers",state.payWorkers);persist("app_settings",state.appSettings);
+  }catch(e){console.error(e);}
+}
+function getPfSet(){
+  const d={on:false,ceilOn:true,ceiling:15000,ee:12,eps:8.33,adminPct:0.5,adminMin:500,edli:0.5,est:"",estName:"Jimit Pet LLP"};
+  return Object.assign(d,(state.appSettings&&state.appSettings.pf)||{});
+}
+function payPfCalc(w,month,gross){
+  const S=getPfSet(),off={on:false,gross:0,epfW:0,epsW:0,edliW:0,ee:0,eps:0,diff:0};
+  if(!S.on||!w||!w.pfOn||(w.pfFrom&&month<w.pfFrom))return off;
+  const g=Math.max(0,Math.round(Number(gross)||0)),cap=Number(S.ceiling)||15000;
+  const epfW=S.ceilOn?Math.min(g,cap):g,epsW=Math.min(g,cap),edliW=Math.min(g,cap);
+  const ee=Math.round(epfW*(Number(S.ee)||0)/100),eps=Math.round(epsW*(Number(S.eps)||0)/100);
+  return{on:true,gross:g,epfW:epfW,epsW:epsW,edliW:edliW,ee:ee,eps:eps,diff:Math.max(0,ee-eps)};
+}
+function payPfRows(month){
+  const dim=payDaysIn(month),out=[];
+  payWorkersSorted("All").forEach(function(w){
+    if(!w.pfOn)return;
+    const c=payCalc(w,month);if(!c.show||!(c.gross>0))return;
+    const p=payPfCalc(w,month,c.gross);if(!p.on)return;
+    const ew=payEffW(w,month),ncp=ew.type==="fixed"?0:Math.max(0,dim-c.days);
+    out.push({w:w,c:c,p:p,ncp:ncp});
+  });
+  return out;
+}
+function payPfTotals(rows){
+  const S=getPfSet(),t={n:rows.length,gross:0,epfW:0,epsW:0,edliW:0,ee:0,eps:0,diff:0};
+  rows.forEach(function(r){t.gross+=r.p.gross;t.epfW+=r.p.epfW;t.epsW+=r.p.epsW;t.edliW+=r.p.edliW;t.ee+=r.p.ee;t.eps+=r.p.eps;t.diff+=r.p.diff;});
+  t.ac01=t.ee+t.diff;t.ac10=t.eps;
+  t.ac02=t.n?Math.max(Number(S.adminMin)||0,Math.round(t.epfW*(Number(S.adminPct)||0)/100)):0;
+  t.ac21=Math.round(t.edliW*(Number(S.edli)||0)/100);t.ac22=0;
+  t.total=t.ac01+t.ac02+t.ac10+t.ac21+t.ac22;
+  return t;
+}
+function payPfDue(month){const y=Number(month.slice(0,4)),m=Number(month.slice(5,7));const ny=m===12?y+1:y,nm=m===12?1:m+1;return "15-"+String(nm).padStart(2,"0")+"-"+ny;}
+function renderPayPfTab(){
+  if(!isAdminU())return payDeny();
+  payEnsureEmpIds();
+  const S=getPfSet(),month=payCurMonth(),rows=S.on?payPfRows(month):[],T=payPfTotals(rows);
+  const n=function(id,v,st){return'<input class="inp" type="number" step="any" id="'+id+'" value="'+esc(v)+'" style="'+(st||"max-width:110px")+'">';};
+  const settings='<div class="card"><div class="card-title">⚙️ PF Setting</div><div class="card-body">'
+   +'<label style="display:flex;gap:8px;align-items:center;font-weight:700;margin-bottom:8px"><input type="checkbox" id="pfOn" '+(S.on?"checked":"")+'> PF system chalu karo (band hai to kisi ka PF nahi katega)</label>'
+   +'<div class="grid2"><div><label class="lbl">Establishment PF Code (jaise GJXXX0000000)</label><input class="inp" id="pfEst" value="'+esc(S.est)+'"></div>'
+   +'<div><label class="lbl">Establishment ka naam</label><input class="inp" id="pfEstName" value="'+esc(S.estName)+'"></div>'
+   +'<div><label class="lbl">Wage limit (₹/mahina)</label>'+n("pfCeil",S.ceiling)+'</div>'
+   +'<div><label class="lbl">Employee PF % (EPF wages par)</label>'+n("pfEe",S.ee)+'</div>'
+   +'<div><label class="lbl">Pension (EPS) % — employer ka hissa</label>'+n("pfEps",S.eps)+'</div>'
+   +'<div><label class="lbl">Admin charge % (A/c 02)</label>'+n("pfAdm",S.adminPct)+'</div>'
+   +'<div><label class="lbl">Admin charge kam se kam ₹</label>'+n("pfAdmMin",S.adminMin)+'</div>'
+   +'<div><label class="lbl">EDLI % (A/c 21)</label>'+n("pfEdli",S.edli)+'</div></div>'
+   +'<label style="display:flex;gap:8px;align-items:center;margin-top:8px"><input type="checkbox" id="pfCeilOn" '+(S.ceilOn?"checked":"")+'> Employee PF bhi wage limit tak hi kato (sabse common). Band karoge to poori kamaayi par katega.</label>'
+   +'<div style="margin-top:10px"><button class="btn btn-success" onclick="App.payPfSaveSettings()">💾 Setting Save</button></div>'
+   +'<div style="font-size:12px;color:#555;margin-top:10px;line-height:1.6;background:#f3f6ff;border-radius:8px;padding:8px 10px"><b>PF kaise chalta hai (aasan bhasha me):</b><br>• Worker ki kamaayi ka <b>12%</b> uski salary se katta hai (Employee ka hissa).<br>• Company bhi <b>12%</b> deti hai: <b>8.33%</b> pension (A/c 10) aur <b>3.67%</b> PF (A/c 01). Wage limit ₹15,000 tak ki kamaayi par.<br>• Company ko upar se <b>Admin charge 0.5%</b> (kam se kam ₹500) aur <b>EDLI 0.5%</b> bhi bharna padta hai.<br>• Ye sab <b>har mahine ki 15 tareekh tak</b> agle mahine EPFO portal par ECR file upload karke challan se bharte hain.<br>• Worker ko <b>UAN</b> number chahiye. Har worker ke edit me "PF kategi?" me Haan karke UAN daalo.<br><span style="color:#c62828">⚠️ Percent aur limit sarkari niyam badalne par change ho sakte hain. Setting yahin badal sakte ho. Pehli baar CA se ek baar milakar dekh lena.</span></div></div></div>';
+  let body="";
+  if(!S.on){
+    body='<div class="card"><div class="card-body" style="color:#555">PF abhi <b>band</b> hai. Upar se chalu karo, aur jinka PF katna hai unke Workers me "PF kategi? = Haan" aur UAN daalo.</div></div>';
+  }else{
+    const tr=rows.map(function(r,i){const w=r.w;return"<tr><td>"+(i+1)+"</td><td>"+esc(w.empId||"")+"</td><td>"+esc(w.uan||"—")+"</td><td><b>"+esc(w.name)+"</b>"+(w.relName?'<div style="font-size:10px;color:#666">'+esc(w.relType||"C/O")+": "+esc(w.relName)+"</div>":"")+"</td><td>"+r.c.days+"</td><td>"+r.ncp+"</td><td>"+payFmt0(r.p.gross)+"</td><td>"+payFmt0(r.p.epfW)+"</td><td>"+payFmt0(r.p.epsW)+"</td><td>"+r.p.ee+"</td><td>"+r.p.eps+"</td><td>"+r.p.diff+"</td></tr>";}).join("")||'<tr><td colspan="12" style="text-align:center;color:#999;padding:14px">Is mahine koi PF wala worker nahi (Workers me "PF kategi? = Haan" karo)</td></tr>';
+    const miss=rows.filter(function(r){return!/^\d{12}$/.test(String(r.w.uan||"").trim());}).length;
+    body='<div class="card"><div class="card-title">🏦 PF Challan — '+esc(payMonthName(month))+'</div><div class="card-body">'
+     +'<div class="filters" style="align-items:center"><input type="month" class="inp" value="'+esc(month)+'" style="max-width:170px" onchange="App.paySetMonth(this.value)">'
+     +'<button class="btn btn-primary" onclick="App.payPfPrint()">🖨️ PF Challan Statement</button><button class="btn btn-success" onclick="App.payPfExcel()">📥 Excel</button><button class="btn" style="background:#6a1b9a;color:#fff" onclick="App.payPfEcr()" title="EPFO portal par upload karne wali ECR file">📄 ECR File (portal ke liye)</button></div>'
+     +(miss?'<div style="color:#c62828;font-size:13px;margin:6px 0">⚠️ '+miss+' worker ka 12 digit UAN nahi hai — ECR file me UAN zaroori hota hai.</div>':"")
+     +'<div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Emp ID</th><th>UAN</th><th>Naam</th><th>Din</th><th>NCP</th><th>Gross</th><th>EPF Wages</th><th>EPS Wages</th><th>Employee 12%</th><th>EPS 8.33%</th><th>Employer EPF 3.67%</th></tr></thead><tbody>'+tr+'</tbody></table></div>'
+     +'<div style="margin-top:12px;font-weight:800;color:#1a237e">💳 Challan ka hisaab (is mahine ka)</div>'
+     +'<table class="tbl" style="max-width:520px"><thead><tr style="background:#455a64;color:#fff"><th>Account</th><th style="text-align:right">Rakam ₹</th></tr></thead><tbody>'
+     +'<tr><td>A/c 01 — Employee 12% + Employer 3.67%</td><td style="text-align:right">'+T.ac01+'</td></tr>'
+     +'<tr><td>A/c 10 — Pension (EPS 8.33%)</td><td style="text-align:right">'+T.ac10+'</td></tr>'
+     +'<tr><td>A/c 02 — Admin charge ('+esc(S.adminPct)+'%, kam se kam ₹'+esc(S.adminMin)+')</td><td style="text-align:right">'+T.ac02+'</td></tr>'
+     +'<tr><td>A/c 21 — EDLI ('+esc(S.edli)+'%)</td><td style="text-align:right">'+T.ac21+'</td></tr>'
+     +'<tr style="font-weight:800;background:#e8f5e9"><td>Kul jama karna hai</td><td style="text-align:right">₹ '+T.total+'</td></tr></tbody></table>'
+     +'<div style="font-size:13px;margin-top:8px">📅 Jama karne ki aakhri tareekh: <b>'+payPfDue(month)+'</b> <span style="color:#777">(der par byaaj aur damages lagte hain)</span></div></div></div>'
+     +'<div class="card"><div class="card-title">📋 Portal par challan kaise banta hai</div><div class="card-body" style="font-size:13px;line-height:1.7">1. <b>EPFO Employer Portal</b> (unifiedportal-emp.epfindia.gov.in) par apne establishment ke ID se login karo.<br>2. <b>Payments → ECR / Return Filing</b> kholo, mahina chuno.<br>3. Upar ke button se <b>📄 ECR File</b> download karke wahan <b>upload</b> karo. Portal file ko check karega (galti ho to line bata dega).<br>4. Sab theek ho to <b>Prepare Challan</b> dabao, <b>TRRN</b> number banega.<br>5. Net banking se payment karo, phir <b>challan ki receipt</b> download karke rakh lo.<br><span style="color:#c62828">⚠️ Ye app ek taiyaar hisaab aur file deta hai. Pehle 1-2 mahine CA se milakar dekh lena.</span></div></div>';
+  }
+  return paySubNav("payPf")+settings+body;
+}
+
+const PayPfApp={
+  payPfSaveSettings(){
+    if(!isAdminU())return;
+    const v=function(id){return(document.getElementById(id)||{}).value||"";},nn=function(id,d){const x=Number(v(id));return isFinite(x)&&v(id)!==""?x:d;};
+    const st=state.appSettings=state.appSettings||{};
+    st.pf={on:!!(document.getElementById("pfOn")||{}).checked,ceilOn:!!(document.getElementById("pfCeilOn")||{}).checked,ceiling:nn("pfCeil",15000),ee:nn("pfEe",12),eps:nn("pfEps",8.33),adminPct:nn("pfAdm",0.5),adminMin:nn("pfAdmMin",500),edli:nn("pfEdli",0.5),est:v("pfEst").trim().toUpperCase(),estName:v("pfEstName").trim()||"Jimit Pet LLP"};
+    persist("app_settings",state.appSettings);alert("✅ PF setting save ho gayi");renderTabContent();
+  },
+  payPfPrint(){
+    const month=payCurMonth(),S=getPfSet(),rows=payPfRows(month),T=payPfTotals(rows);
+    const w=window.open("","_blank","width=1100,height=750");if(!w){alert("Popup blocked!");return;}
+    const tr=rows.map(function(r,i){const x=r.w;return"<tr><td>"+(i+1)+"</td><td>"+esc(x.empId||"")+"</td><td>"+esc(x.uan||"")+"</td><td>"+esc(x.name)+(x.relName?" ("+esc(x.relType||"C/O")+": "+esc(x.relName)+")":"")+"</td><td>"+r.c.days+"</td><td>"+r.ncp+"</td><td>"+r.p.gross+"</td><td>"+r.p.epfW+"</td><td>"+r.p.epsW+"</td><td>"+r.p.ee+"</td><td>"+r.p.eps+"</td><td>"+r.p.diff+"</td></tr>";}).join("");
+    w.document.write("<!DOCTYPE html><html><head><title>PF Challan "+esc(month)+"</title><style>@page{size:A4 landscape;margin:8mm}@media print{.np{display:none!important}}body{font-family:Arial;padding:14px}h2{text-align:center;color:#1a237e;margin:0}.sub{text-align:center;font-size:13px;color:#555;margin:4px 0 10px}table{width:100%;border-collapse:collapse;margin-bottom:12px}th,td{border:1px solid #333;padding:4px 6px;font-size:11px}th{background:#1a237e!important;color:#fff!important;-webkit-print-color-adjust:exact}.btn{padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class=\"np\" style=\"text-align:center\"><button class=\"btn\" onclick=\"window.print()\">🖨️ Print</button></div><h2>"+esc(S.estName)+" — PF Challan Statement</h2><div class=\"sub\">"+esc(payMonthName(month))+(S.est?" · PF Code: "+esc(S.est):"")+" · Jama karne ki aakhri tareekh: "+payPfDue(month)+"</div><table><thead><tr><th>#</th><th>Emp ID</th><th>UAN</th><th>Naam</th><th>Din</th><th>NCP</th><th>Gross</th><th>EPF Wages</th><th>EPS Wages</th><th>Employee 12%</th><th>EPS 8.33%</th><th>Employer EPF 3.67%</th></tr></thead><tbody>"+tr+"<tr style=\"font-weight:800;background:#eee\"><td colspan=\"6\" style=\"text-align:right\">TOTAL ("+T.n+" log)</td><td>"+T.gross+"</td><td>"+T.epfW+"</td><td>"+T.epsW+"</td><td>"+T.ee+"</td><td>"+T.eps+"</td><td>"+T.diff+"</td></tr></tbody></table><table style=\"max-width:520px\"><thead><tr><th>Account</th><th>Rakam ₹</th></tr></thead><tbody><tr><td>A/c 01 — Employee 12% + Employer 3.67%</td><td>"+T.ac01+"</td></tr><tr><td>A/c 10 — Pension (EPS 8.33%)</td><td>"+T.ac10+"</td></tr><tr><td>A/c 02 — Admin charge</td><td>"+T.ac02+"</td></tr><tr><td>A/c 21 — EDLI</td><td>"+T.ac21+"</td></tr><tr style=\"font-weight:800;background:#e8f5e9\"><td>Kul jama karna hai</td><td>₹ "+T.total+"</td></tr></tbody></table></body></html>");
+    w.document.close();
+  },
+  payPfExcel(){
+    const month=payCurMonth(),rows=payPfRows(month),T=payPfTotals(rows);
+    const data=rows.map(function(r){const x=r.w;return[x.empId||"",x.uan||"",x.name,x.relName?((x.relType||"C/O")+": "+x.relName):"",r.c.days,r.ncp,r.p.gross,r.p.epfW,r.p.epsW,r.p.edliW,r.p.ee,r.p.eps,r.p.diff];});
+    data.push(["","","TOTAL","","","",T.gross,T.epfW,T.epsW,T.edliW,T.ee,T.eps,T.diff]);
+    data.push([]);data.push(["","","A/c 01 (EE 12% + ER 3.67%)","","","",T.ac01]);data.push(["","","A/c 10 (EPS 8.33%)","","","",T.ac10]);data.push(["","","A/c 02 (Admin)","","","",T.ac02]);data.push(["","","A/c 21 (EDLI)","","","",T.ac21]);data.push(["","","KUL JAMA","","","",T.total]);
+    exportCSV(["Emp ID","UAN","Naam","Father/Husband/C/O","Din","NCP Days","Gross","EPF Wages","EPS Wages","EDLI Wages","Employee 12%","EPS 8.33%","Employer EPF 3.67%"],data,"pf_challan_"+month+".xlsx");
+  },
+  payPfEcr(){
+    const month=payCurMonth(),rows=payPfRows(month);
+    if(!rows.length){alert("Is mahine koi PF wala worker nahi hai");return;}
+    const bad=rows.filter(function(r){return!/^\d{12}$/.test(String(r.w.uan||"").trim());});
+    if(bad.length&&!confirm("⚠️ In workers ka 12 digit UAN nahi hai:\n"+bad.map(function(r){return"• "+r.w.name;}).join("\n")+"\n\nBina UAN ke portal file reject karega. Phir bhi file banau?"))return;
+    const line=function(r){const nm=String(r.w.name||"").toUpperCase().replace(/[^A-Z ]/g," ").replace(/\s+/g," ").trim();return[String(r.w.uan||"").trim(),nm,r.p.gross,r.p.epfW,r.p.epsW,r.p.edliW,r.p.ee,r.p.eps,r.p.diff,r.ncp,0].join("#~#");};
+    const txt=rows.map(line).join("\r\n");
+    const blob=new Blob([txt],{type:"text/plain"}),a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);a.download="ECR_"+month+".txt";document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+  }
+};
 function renderPayrollTab(){
   if(!isAdminU())return payDeny();
+  payEnsureEmpIds();
   const month=payCurMonth(),team=temp.pyrTeam||"All";
   const lk=payLockOf(month),locked=!!(lk&&lk.locked),sp=payPaySplit(month,team);
   let when="";try{when=lk&&lk.lockedAt?new Date(lk.lockedAt).toLocaleString("en-IN"):"";}catch(e){}
@@ -7852,10 +8048,10 @@ function paySlipHtml(w0,month){
   const calc=w.type==="hourly"?`${c.dd} din ${c.dh} ghante ${c.dm} min × ${payFmt(w.rate).replace(".00","")} (12 hrs ka rate)`:w.type==="perDay"?`${c.pd} din × ${payFmt(w.rate).replace(".00","")} (per day fix)`:"Fixed mahine ki payment";
   const bank=w.mode==="bank"?`<tr><td>Bank A/c No.</td><td><b>${esc(w.ac||"")}</b></td></tr><tr><td>IFSC</td><td>${esc(w.ifsc||"")}</td></tr><tr><td>Bank</td><td>${esc(w.bank||"")}</td></tr>`:`<tr><td>Payment</td><td><b>CASH</b></td></tr>`;
   return`<div class="slip"><div class="sh">Jimit Pet LLP — Payment Slip</div><div class="sm">${esc(payMonthName(month))}</div>
-    <table><tr><td>Naam</td><td><b>${esc(w.name)}</b></td></tr><tr><td>Team</td><td>${esc(w.team)}</td></tr>
+    <table><tr><td>Emp ID</td><td><b>${esc(w0.empId||"")}</b></td></tr><tr><td>Naam</td><td><b>${esc(w.name)}</b></td></tr>${w0.relName?`<tr><td>${esc(w0.relType||"C/O")}</td><td>${esc(w0.relName)}</td></tr>`:""}<tr><td>Team</td><td>${esc(w.team)}</td></tr>
     <tr><td>Din aaya</td><td>${c.days} din</td></tr><tr><td>Total Hours</td><td>${payHm(c.mins)} hrs</td></tr>
     <tr><td>Hisaab</td><td style="font-size:11px">${calc}</td></tr>
-    <tr><td>Kamaayi</td><td>${payFmt(c.gross)}</td></tr>${c.adv?`<tr><td>Advance kata</td><td>− ${payFmt(c.adv)}</td></tr>`:""}${c.gate?`<tr><td>Gatepass kata</td><td>− ${payFmt(c.gate)}</td></tr>`:""}
+    <tr><td>Kamaayi</td><td>${payFmt(c.gross)}</td></tr>${c.adv?`<tr><td>Advance kata</td><td>− ${payFmt(c.adv)}</td></tr>`:""}${c.gate?`<tr><td>Gatepass kata</td><td>− ${payFmt(c.gate)}</td></tr>`:""}${c.pf?`<tr><td>PF kata (Employee)</td><td>− ${payFmt(c.pf)}</td></tr>`:""}
     <tr class="net"><td>Net Payable</td><td>${payFmt0(c.net)}</td></tr>${bank}</table>
     <div class="sg">Receiver ka sign: ______________________</div></div>`;
 }
@@ -7936,14 +8132,16 @@ function renderPayBonusTab(){
 // ══════════ 5) WORKERS ══════════
 function renderPayWorkersTab(){
   if(!isAdminU())return payDeny();
+  payEnsureEmpIds();
   const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
-  const w=ed||{name:"",team:"Company",grp:1,joinMonth:payLocalDate().slice(0,7),type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
+  const w=ed||{name:"",relType:"",relName:"",pfOn:false,uan:"",pfFrom:"",team:"Company",grp:1,joinMonth:payLocalDate().slice(0,7),type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
   const rows=payWorkersSorted("All").map(function(x,i){
     const amt=x.type==="hourly"?payFmt(x.rate).replace(".00","")+" / 12 hrs":x.type==="perDay"?payFmt(x.rate).replace(".00","")+" / din (fix)":x.type==="fixed"?payFmt(x.fixed)+" / mahina":x.type==="fixedHidden"?"🔒 chhupa":"—";
-    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td><b>${esc(x.name)}</b></td><td>${esc(x.team)}${x.team==="Company"?` <span style="font-size:10px;color:#888">(list ${x.grp||1})</span>`:""}${x.joinMonth?`<div style="font-size:10px;color:#888">shuru: ${esc(payMonthName(x.joinMonth))}</div>`:""}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?`❌${x.leftMonth?`<div style="font-size:10px;color:#c62828">${esc(payMonthName(x.leftMonth))} se band</div>`:""}`:"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
-  }).join("")||`<tr><td colspan="8" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
+    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td style="white-space:nowrap;font-weight:700;color:#1a237e">${esc(x.empId||"—")}</td><td><b>${esc(x.name)}</b>${x.relName?`<div style="font-size:10px;color:#666">${esc(x.relType||"C/O")}: ${esc(x.relName)}</div>`:""}${x.pfOn?` <span style="font-size:10px;background:#6a1b9a;color:#fff;border-radius:6px;padding:0 5px">PF</span>`:""}</td><td>${esc(x.team)}${x.team==="Company"?` <span style="font-size:10px;color:#888">(list ${x.grp||1})</span>`:""}${x.joinMonth?`<div style="font-size:10px;color:#888">shuru: ${esc(payMonthName(x.joinMonth))}</div>`:""}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?`❌${x.leftMonth?`<div style="font-size:10px;color:#c62828">${esc(payMonthName(x.leftMonth))} se band</div>`:""}`:"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
+  }).join("")||`<tr><td colspan="9" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
   return`${paySubNav("payWorkers")}<div class="card"><div class="card-title">${ed?"✏️ Worker Edit":"➕ Naya Worker"}</div><div class="card-body">
-    <div class="grid2"><div><label class="lbl">Naam *</label><input class="inp" id="pwName" value="${esc(w.name)}"></div>
+    <div class="grid2"><div><label class="lbl">Employee ID (auto — kabhi dobara kisi aur ko nahi milti)</label><input class="inp" value="${ed?esc(ed.empId||"(save par milegi)"):"Save karne par auto milegi"}" readonly style="background:#f5f5f5;font-weight:800"></div><div><label class="lbl">Naam *</label><input class="inp" id="pwName" value="${esc(w.name)}"></div>
+    <div><label class="lbl">Pita / Pati / C/O (optional)</label><select class="inp" id="pwRelType"><option value="">— koi nahi —</option>${["Father","Husband","C/O"].map(function(t){return`<option value="${t}" ${w.relType===t?"selected":""}>${t==="Father"?"Father (S/o, D/o)":t==="Husband"?"Husband (W/o)":"C/O (care of)"}</option>`;}).join("")}</select></div><div><label class="lbl">Unka naam (optional)</label><input class="inp" id="pwRelName" value="${esc(w.relName||"")}"></div>
     <div><label class="lbl">Team</label><select class="inp" id="pwTeam">${payTeamOpts(w.team,false)}</select></div>
     <div><label class="lbl">List (sirf Company me: A–Z ki pehli ya doosri list)</label><select class="inp" id="pwGrp"><option value="1" ${(w.grp||1)!==2?"selected":""}>Pehli list</option><option value="2" ${w.grp===2?"selected":""}>Doosri list</option></select></div>
     <div><label class="lbl">Type</label><select class="inp" id="pwType">${Object.keys(PAY_TYPES).map(function(k){return`<option value="${k}" ${w.type===k?"selected":""}>${PAY_TYPES[k]}</option>`;}).join("")}</select></div>
@@ -7953,6 +8151,7 @@ function renderPayWorkersTab(){
     <div><label class="lbl">Bank A/c No.</label><input class="inp" id="pwAc" value="${esc(w.ac||"")}"></div>
     <div><label class="lbl">IFSC</label><input class="inp" id="pwIfsc" value="${esc(w.ifsc||"")}"></div>
     <div><label class="lbl">Bank ka naam</label><input class="inp" id="pwBank" value="${esc(w.bank||"")}"></div>
+    <div><label class="lbl">🏦 PF kategi?</label><select class="inp" id="pwPfOn"><option value="0" ${!w.pfOn?"selected":""}>Nahi</option><option value="1" ${w.pfOn?"selected":""}>Haan (PF katega)</option></select></div><div><label class="lbl">UAN (12 digit) — PF wale ke liye</label><input class="inp" id="pwUan" maxlength="12" value="${esc(w.uan||"")}"></div><div><label class="lbl">PF kis mahine se (khali = kaam shuru ke mahine se)</label><input type="month" class="inp" id="pwPfFrom" value="${esc(w.pfFrom||"")}"></div>
     <div><label class="lbl">Active</label><select class="inp" id="pwActive"><option value="1" ${w.active!==false?"selected":""}>Haan (daily entry me dikhe)</option><option value="0" ${w.active===false?"selected":""}>Nahi (chhod diya)</option></select></div>
     <div><label class="lbl">📅 Kaam shuru (mahina) — isse pehle ke mahino me naam nahi aayega</label><input type="month" class="inp" id="pwJoin" value="${esc(w.joinMonth||payLocalDate().slice(0,7))}"></div>
     <div><label class="lbl">📅 Band hone ka mahina — sirf “Active = Nahi” par; us mahine se naam band (khali = is mahine se)</label><input type="month" class="inp" id="pwLeft" value="${esc(w.leftMonth||"")}"></div>
@@ -7962,7 +8161,7 @@ function renderPayWorkersTab(){
   <div class="card"><div class="card-title">👥 Sab Workers (${payWorkersAll().length})</div><div class="card-body">
     <div class="filters"><input type="file" id="payImportFile" accept=".json,application/json" style="display:none" onchange="App.payImportFile(event)"><button class="btn btn-primary" onclick="document.getElementById('payImportFile').click()">📥 Payroll Data File Import</button><button class="btn btn-success" onclick="App.payExportData()">📤 Payroll Backup (file)</button></div>
     <div style="font-size:12px;color:#c62828;margin-bottom:8px">⚠️ Payroll data file me rate aur bank a/c hote hain — use GitHub par upload mat karna, sirf apne paas rakhna.</div>
-    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Naam</th><th>Team</th><th>Type</th><th>Rate / Amount</th><th>A/c</th><th>Active</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#1a237e;color:#fff"><th>#</th><th>Emp ID</th><th>Naam</th><th>Team</th><th>Type</th><th>Rate / Amount</th><th>A/c</th><th>Active</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
 }
 
 // ══════════ 6) ADVANCE ══════════
@@ -8241,9 +8440,9 @@ const PayrollApp={
     payWorkersSorted(team).forEach(function(w){
       const r=payFindRec(w.id,month);if(w.active===false&&!r)return;
       const c=payCalc(w,month);
-      rows.push([w.team,w.name,c.days,payHm(c.mins),(w.type==="hourly"||w.type==="perDay")?w.rate:"",c.show?Math.round(c.gross*100)/100:"",c.show?c.adv:"",c.show?c.gate:"",c.show?Math.round(c.net*100)/100:"",c.show&&w.mode==="bank"?w.ac:(c.show?"CASH":""),c.show&&w.mode==="bank"?w.ifsc:"",c.show&&w.mode==="bank"?w.bank:""]);
+      rows.push([w.empId||"",w.team,w.name,w.relName?((w.relType||"C/O")+": "+w.relName):"",c.days,payHm(c.mins),(w.type==="hourly"||w.type==="perDay")?w.rate:"",c.show?Math.round(c.gross*100)/100:"",c.show?c.adv:"",c.show?c.gate:"",c.show?(c.pf||""):"",c.show?Math.round(c.net*100)/100:"",c.show&&w.mode==="bank"?w.ac:(c.show?"CASH":""),c.show&&w.mode==="bank"?w.ifsc:"",c.show&&w.mode==="bank"?w.bank:""]);
     });
-    exportCSV(["Team","Name","Day","Total Hours","Rate (12 hrs)","Total Amt","Advance","Gatepass","Net Payable","A/c No","IFSC","Bank"],rows,"payroll_"+month+".xlsx");
+    exportCSV(["Emp ID","Team","Name","Father/Husband/C/O","Day","Total Hours","Rate (12 hrs)","Total Amt","Advance","Gatepass","PF","Net Payable","A/c No","IFSC","Bank"],rows,"payroll_"+month+".xlsx");
   },
   payExportSummary(){
     const team=temp.pyrSumTeam||"All";
@@ -8309,7 +8508,9 @@ const PayrollApp={
     const ed=temp.pyrEditWid?payWorkerById(temp.pyrEditWid):null;
     if(payWorkersAll().some(function(x){return x.name.toLowerCase()===name.toLowerCase()&&x.team===team&&(!ed||x.id!==ed.id);})){alert("⚠️ Is team me ye naam pehle se hai.");return;}
     if((type==="hourly"||type==="perDay")&&!(payNum(g("pwRate"))>0)&&!confirm("Rate khali/0 hai — to is worker ki kamaayi 0 aayegi. Phir bhi save karun?"))return;
-    const o={id:ed?ed.id:payUid(),name:name,team:team,grp:g("pwGrp")==="2"?2:1,type:type,rate:(type==="hourly"||type==="perDay")?payNum(g("pwRate")):"",fixed:type==="fixed"?payNum(g("pwFixed")):"",mode:g("pwMode"),ac:g("pwAc").trim(),ifsc:g("pwIfsc").trim().toUpperCase(),bank:g("pwBank").trim(),active:g("pwActive")!=="0"};
+    const o={id:ed?ed.id:payUid(),name:name,team:team,grp:g("pwGrp")==="2"?2:1,type:type,rate:(type==="hourly"||type==="perDay")?payNum(g("pwRate")):"",fixed:type==="fixed"?payNum(g("pwFixed")):"",mode:g("pwMode"),ac:g("pwAc").trim(),ifsc:g("pwIfsc").trim().toUpperCase(),bank:g("pwBank").trim(),active:g("pwActive")!=="0",relType:g("pwRelName").trim()?g("pwRelType"):"",relName:g("pwRelName").trim().replace(/\s+/g," "),pfOn:g("pwPfOn")==="1",uan:g("pwUan").replace(/\D/g,""),pfFrom:g("pwPfFrom")};
+    if(o.pfOn&&!/^\d{12}$/.test(o.uan)&&!confirm("PF katega par UAN 12 digit ka nahi hai (ECR file me UAN chahiye). Phir bhi save karun?"))return;
+    o.empId=(ed&&ed.empId&&!payWorkersAll().some(function(x){return x.id!==ed.id&&x.empId===ed.empId;}))?ed.empId:payIssueEmpId();
     const di=g("pwDefIn"),dou=g("pwDefOut");o.defIn=(di&&dou)?di:"";o.defOut=(di&&dou)?dou:"";
     const todayM=payLocalDate().slice(0,7);
     o.joinMonth=g("pwJoin")||(ed&&ed.joinMonth)||todayM;
@@ -8328,6 +8529,7 @@ const PayrollApp={
     const has=payList("payAtt").some(function(r){return r.wid===id&&(Object.keys(r.d||{}).length||r.adv||r.gate);})||payList("payAdv").some(function(a){return a.wid===id;});
     if(has){alert("⚠️ "+w.name+" ka attendance / advance data hai, isliye delete nahi hoga.\n\nEdit karke Active = Nahi kar do (data bana rahega).");return;}
     if(!confirm(w.name+" ko delete karna hai?"))return;
+    if(w.empId){const st=state.appSettings=state.appSettings||{};st.payEmpRetired=(st.payEmpRetired||[]).concat([{empId:w.empId,name:w.name,team:w.team,relName:w.relName||"",at:payLocalDate()}]);st.payEmpNext=Math.max(Number(st.payEmpNext)||0,payEmpNum(w.empId));persist("app_settings",state.appSettings);}
     state.payWorkers=payWorkersAll().filter(function(x){return x.id!==id;});
     state.payAtt=payList("payAtt").filter(function(r){return r.wid!==id;});
     persist("pay_workers",state.payWorkers);persist("pay_att",state.payAtt);renderTabContent();
@@ -8369,7 +8571,7 @@ const PayrollApp={
         const idOf={};
         s.workers.forEach(function(sw){
           let w=payWorkersAll().find(function(x){return x.team===sw.team&&x.name===sw.name;});
-          if(!w){w=Object.assign({},sw,{id:payUid()});delete w.k;payWorkersAll().push(w);}
+          if(!w){w=Object.assign({},sw,{id:payUid(),empId:""});delete w.k;payWorkersAll().push(w);}
           if(!w.grp&&sw.grp)w.grp=sw.grp;
           idOf[sw.k]=w.id;
         });
@@ -8386,7 +8588,7 @@ const PayrollApp={
           if(payList("payAdv").some(function(x){return x.wid===wid&&x.date===a.date&&payNum(x.amount)===payNum(a.amount)&&x.note===a.note;}))return;
           payList("payAdv").push({id:payUid(),wid:wid,date:a.date,amount:payNum(a.amount),note:a.note||""});
         });
-        persist("pay_workers",state.payWorkers);persist("pay_att",state.payAtt);persist("pay_adv",state.payAdv);
+        try{payEnsureEmpIds();}catch(e){}persist("pay_workers",state.payWorkers);persist("pay_att",state.payAtt);persist("pay_adv",state.payAdv);
         evt.target.value="";
         temp.pyrMonth=null;renderTabContent();
         try{showSyncPill("ok","✅ Payroll data import ho gaya"+(skipLocked?" ("+skipLocked+" records LOCK mahine ke the, chhod diye)":""),4500);}catch(e){}
@@ -8451,6 +8653,8 @@ const ProgramStockApp={
 };
 Object.assign(App,ProgramStockApp);
 Object.assign(App,SpoApp);
+Object.assign(App,LoginUnlockApp);
+Object.assign(App,PayPfApp);
 Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
 function getMinStock(name){const it=(state.storeItems||[]).find(i=>i.name===name&&Number(i.minStock)>0);return it?Number(it.minStock):10;}
@@ -11373,7 +11577,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261212-5";
+const APP_BUILD="20261213-2";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
