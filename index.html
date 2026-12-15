@@ -280,7 +280,7 @@ let state = {
   lastPendingCategoryEmailDate:"",
   lastProductionReminderDate:"",
   itemMaster:[], dispatches:[], purchaseOrders:[], gatePasses:[],
-  mtItems:[], mtPos:[], mtDispatches:[], mtPackings:[], bomMaster:[], productionPlans:[], storeLedger:[], grns:[], mtBomMaster:[], mtProductionPlans:[], mtDivisions:["AVENUE","STYLE","VISHAL MEGA MART"], storeItems:[], storeQtyTypes:["Box","Pcs","Kgs"], storeCategories:[], auditLog:[], stockRequests:[], storeGatePasses:[], storePOs:[], payWorkers:[], payCfg:[], payAtt:[], payAdv:[], payLocks:[], editRequests:[], storeBatches:[],
+  mtItems:[], mtPos:[], mtDispatches:[], mtPackings:[], bomMaster:[], productionPlans:[], storeLedger:[], grns:[], mtBomMaster:[], mtProductionPlans:[], mtDivisions:["AVENUE","STYLE","VISHAL MEGA MART"], storeItems:[], storeQtyTypes:["Box","Pcs","Kgs"], storeCategories:[], auditLog:[], stockRequests:[], storeGatePasses:[], storePOs:[], storeMoulds:[], payWorkers:[], payCfg:[], payAtt:[], payAdv:[], payLocks:[], editRequests:[], storeBatches:[],
   mouldItems:[], mouldMats:[], mouldColours:[], mouldPrograms:[], mouldProducts:[], mouldGroups:[], appSettings:{},
   activeTab:"packing"
 };
@@ -1252,7 +1252,7 @@ function _sxInit(){
 }
 
 const _rIst=renderInventoryStockTab;renderInventoryStockTab=function(){return stockReqHtml()+_rIst();};
-const _rSt=renderStoreTab;renderStoreTab=function(){if(temp.grnMode==="gatepass")return storeTodayHtml()+storeGatePassHtml();if(temp.grnMode==="storepo")return storeTodayHtml()+storePoHtml();return storeTodayHtml()+_rSt();};
+const _rSt=renderStoreTab;renderStoreTab=function(){if(temp.grnMode==="gatepass")return storeTodayHtml()+storeGatePassHtml();if(temp.grnMode==="storepo")return storeTodayHtml()+storePoHtml();if(temp.grnMode==="mould")return storeTodayHtml()+storeSmdHtml();return storeTodayHtml()+_rSt();};
 // ══════════ v15: Store Gate Pass (Returnable / Non-Returnable) + Today IN/OUT print (packing jaisa) ══════════
 function genSgpNo(type){
   const pre=type==="returnable"?"RGP":"NGP";let max=0;
@@ -1309,7 +1309,7 @@ function storeGatePassHtml(){
   const rb=function(v,lab,desc){return'<label style="flex:1;min-width:230px;display:flex;gap:8px;align-items:flex-start;padding:10px;border:2px solid '+(type===v?'#1a237e':'#cfd8dc')+';border-radius:8px;background:'+(type===v?'#f3f4ff':'#fff')+';cursor:pointer"><input type="radio" name="sgpType" value="'+v+'" '+(type===v?'checked':'')+' onchange="App.setSgpType(\''+v+'\')" style="margin-top:3px"><span style="font-size:13px"><b>'+lab+'</b><br><span style="color:#555">'+desc+'</span></span></label>';};
   return`${roBanner()}
   <div class="card"><div class="card-title">🚪 Store Gate Pass</div><div class="card-body">
-   <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="App.setGrnMode('purchase')">📥 GRN (Purchase)</button><button class="btn btn-secondary" onclick="App.setGrnMode('internal')">🔄 Internal In/Out</button><button class="btn btn-primary" style="background:#6a1b9a">🚪 Gate Pass</button><button class="btn btn-secondary" onclick="App.setGrnMode('storepo')">📑 Purchase Order</button></div>
+   <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap"><button class="btn btn-secondary" onclick="App.setGrnMode('purchase')">📥 GRN (Purchase)</button><button class="btn btn-secondary" onclick="App.setGrnMode('internal')">🔄 Internal In/Out</button><button class="btn btn-primary" style="background:#6a1b9a">🚪 Gate Pass</button><button class="btn btn-secondary" onclick="App.setGrnMode('storepo')">📑 Purchase Order</button><button class="btn btn-secondary" onclick="App.setGrnMode('mould')">🛠️ Mould Register</button></div>
    ${ro?"":`<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">${rb("returnable","🔁 Returnable","Repairing / mould job work — wapas aana hai. Sirf record rahega, stock minus nahi hoga.")}${rb("nonreturnable","➡️ Non-Returnable","Job work ke liye item diye — stock se minus hoga. Ready hokar finish entry ke baad khatam karenge.")}</div>
    <div class="grid2">
     <div><label class="lbl">Date</label><input class="inp" type="date" id="sgpDate" value="${todayStr()}"></div>
@@ -1319,7 +1319,7 @@ function storeGatePassHtml(){
     <div style="grid-column:1/-1"><label class="lbl">Purpose / Remark</label><input class="inp" id="sgpPurpose" placeholder="${type==="returnable"?"jaise: Mould repair, polishing":"jaise: Job work — assembly"}"></div>
    </div>
    <div style="margin-top:6px;font-weight:700;font-size:13px">Items</div>
-   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0"><div style="flex:2;min-width:200px"><input class="inp" id="sgpItemName" list="sgpItemList" placeholder="${type==="returnable"?"Item / Mould ka naam":"Store ka item (stock se minus hoga)"}" style="margin-bottom:0" autocomplete="off" onchange="App.unitSuggest('sgpItemName','sgpItemUnit','sgpUnitHint')"><datalist id="sgpItemList">${names.map(function(n){return`<option value="${esc(n)}">`;}).join("")}</datalist></div><div style="width:110px"><input class="inp" type="number" id="sgpItemQty" placeholder="Qty" min="0" step="any" style="margin-bottom:0"></div><div style="width:105px"><select class="inp" id="sgpItemUnit" style="margin-bottom:0">${QTY_UNITS.map(function(u){return`<option value="${u}">${u}</option>`;}).join("")}</select></div><button class="btn btn-primary" onclick="App.addSgpItem()">+ Add</button></div><div id="sgpUnitHint" style="font-size:11px;color:#1565c0;margin-bottom:6px"></div>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:6px 0"><div style="flex:2;min-width:200px"><input class="inp" id="sgpItemName" list="sgpItemList" placeholder="${type==="returnable"?"Item / Mould ka naam":"Store ka item (stock se minus hoga)"}" style="margin-bottom:0" autocomplete="off" onchange="App.unitSuggest('sgpItemName','sgpItemUnit','sgpUnitHint')"><datalist id="sgpItemList">${names.map(function(n){return`<option value="${esc(n)}">`;}).join("")}</datalist></div><div style="width:110px"><input class="inp" type="number" id="sgpItemQty" placeholder="Qty" min="0" step="any" style="margin-bottom:0"></div><div style="width:105px"><select class="inp" id="sgpItemUnit" style="margin-bottom:0">${QTY_UNITS.map(function(u){return`<option value="${u}">${u}</option>`;}).join("")}</select></div><button class="btn btn-primary" onclick="App.addSgpItem()">+ Add</button></div><div id="sgpUnitHint" style="font-size:11px;color:#1565c0;margin-bottom:6px"></div>${type==="returnable"?smdPickHtml():""}
    <table class="tbl" style="margin-bottom:10px"><thead><tr><th>Item</th><th>Qty</th><th>Unit</th><th>Stock se minus</th><th></th></tr></thead><tbody id="sgpItemsBody">${sgpItemsRowsHtml()}</tbody></table>
    <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-primary" onclick="App.saveSgp(false)">💾 Save Gate Pass</button><button class="btn btn-success" onclick="App.saveSgp(true)">🖨️ Save & Print</button></div>`}
   </div></div>
@@ -1916,7 +1916,7 @@ function backfillDispatchItemBatches(){
 function buildBackupData(){
   const map={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",
     purchaseOrders:"pos",mtPos:"mt_pos",mtDispatches:"mt_dispatches",batchOptions:"batch_options",
-    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",storePOs:"store_pos",payWorkers:"pay_workers",payCfg:"pay_cfg",payAtt:"pay_att",payAdv:"pay_adv",payLocks:"pay_locks",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
+    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",storePOs:"store_pos",storeMoulds:"store_moulds",payWorkers:"pay_workers",payCfg:"pay_cfg",payAtt:"pay_att",payAdv:"pay_adv",payLocks:"pay_locks",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
   const backup={ _meta:{app:"JimitPetLLP",exportedAt:new Date().toISOString(),version:1}, data:{} };
   Object.entries(map).forEach(([sk,dbk])=>{ backup.data[dbk]=state[sk]; });
   backup.data.tombstones=Tombstone.get();
@@ -2928,7 +2928,7 @@ function storePoHtml(){
   const items=temp.spoItems||[];
   const names=getAllStoreItemNames().slice().sort((a,b)=>String(a).localeCompare(String(b)));
   const btn=(mode,lbl,bg)=>`<button class="btn ${m===mode?"btn-primary":"btn-secondary"}" style="${m===mode&&bg?"background:"+bg:""}" onclick="App.setGrnMode('${mode}')">${lbl}</button>`;
-  const modeBar=`<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">${btn("purchase","📥 GRN (Purchase)")}${btn("gatepass","🚪 Gate Pass")}${btn("internal","🔄 Internal In/Out")}${btn("storepo","📑 Purchase Order","#00695c")}</div>`;
+  const modeBar=`<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">${btn("purchase","📥 GRN (Purchase)")}${btn("gatepass","🚪 Gate Pass")}${btn("internal","🔄 Internal In/Out")}${btn("storepo","📑 Purchase Order","#00695c")}${btn("mould","🛠️ Mould Register","#bf360c")}</div>`;
   const itRows=items.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${esc(lineQU(r)[0])}</td><td>${esc(lineQU(r)[1])}</td><td>${r.baseUnit?esc(lineTotal(r)):esc(fmtQ(r))}</td><td>${Number(r.rate)?esc(r.rate):"—"}</td><td><button class="btn btn-sm btn-danger" onclick="App.spoRemoveItem(${i})">✕</button></td></tr>`).join("")||`<tr><td colspan="6" style="text-align:center;color:#999;padding:10px">Koi item add nahi kiya abhi</td></tr>`;
   const form=`<div class="card"><div style="font-weight:800;color:#00695c;font-size:16px;margin-bottom:10px">📑 ${ed?"Purchase Order Edit — "+esc(ed.poNo):"Naya Purchase Order (Party ko)"}</div>
     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
@@ -3110,6 +3110,160 @@ function qtyUnitLine(name,qty,unit,extra){
   const bq=Math.round(qty*(size||1)*1000)/1000;
   return Object.assign({name,qty:base==="Pcs"?bq:0,qtyKg:base==="Kgs"?bq:0,qtyPk:0,eQty:qty,eUnit:unit,baseUnit:base,packSize:size||0},extra||{});
 }
+
+// ══════════ 🛠️ MOULD REGISTER (kahan hai · kitne hain · A–Z list) ══════════
+function smdNextNo(){let mx=0;(state.storeMoulds||[]).forEach(function(m){const n=(String(m.mouldNo||"").match(/(\d+)\s*$/)||[])[1];if(n)mx=Math.max(mx,Number(n));});return"MLD-"+String(mx+1).padStart(4,"0");}
+function smdLabel(m){return m.mouldNo+" · "+m.name;}
+function smdSorted(list){return(list||state.storeMoulds||[]).slice().sort(function(a,b){return String(a.name||"").localeCompare(String(b.name||""),undefined,{sensitivity:"base",numeric:true})||String(a.mouldNo).localeCompare(String(b.mouldNo));});}
+// Mould abhi kahan hai: sabse nayi Returnable Gate Pass jisme ye mould hai aur wapas nahi aaya
+function smdWhere(m){
+  const open=[];
+  (state.storeGatePasses||[]).forEach(function(g){
+    if(g.type!=="returnable")return;
+    (g.items||[]).forEach(function(i){
+      if(String(i.mouldId)===String(m.id)&&((Number(i.qty)||0)-(Number(i.retQty)||0))>0)open.push(g);
+    });
+  });
+  open.sort(function(a,b){return String(b.date).localeCompare(String(a.date))||String(b.gpNo).localeCompare(String(a.gpNo));});
+  if(!open.length)return{out:false};
+  const g=open[0];return{out:true,g:g,party:g.party||"",gpNo:g.gpNo,date:g.date,days:(typeof sgpDaysOpen==="function"?sgpDaysOpen(g):0),expected:g.expectedReturn||"",purpose:g.purpose||""};
+}
+function smdStatusOf(m){return m.scrap?"scrap":(smdWhere(m).out?"out":"in");}
+function smdHistory(m){
+  const out=[];
+  (state.storeGatePasses||[]).forEach(function(g){
+    if(g.type!=="returnable")return;
+    (g.items||[]).forEach(function(i){
+      if(String(i.mouldId)!==String(m.id))return;
+      const rets=(g.returns||[]).filter(function(r){return(r.items||[]).some(function(x){return x.name===i.name;});}).map(function(r){return r.date||"";}).filter(Boolean);
+      out.push({gpNo:g.gpNo,date:g.date,party:g.party||"",purpose:g.purpose||"",back:((Number(i.qty)||0)-(Number(i.retQty)||0))<=0,retDate:rets.length?rets[rets.length-1]:""});
+    });
+  });
+  return out.sort(function(a,b){return String(b.date).localeCompare(String(a.date));});
+}
+function smdPickHtml(){
+  if(isRO())return"";
+  const used=new Set((temp.sgpItems||[]).map(function(i){return String(i.mouldId||"");}));
+  const opts=smdSorted().filter(function(m){return!m.scrap&&!smdWhere(m).out&&!used.has(String(m.id));});
+  return'<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 0 8px;padding:8px 10px;background:#fbe9e7;border:1px dashed #ff8a65;border-radius:8px"><b style="font-size:13px;color:#bf360c">🛠️ Mould bhejna hai?</b><select class="inp" id="sgpMouldSel" style="margin:0;max-width:340px"><option value="">— Mould register se chuno ('+opts.length+' ghar par) —</option>'+opts.map(function(m){return'<option value="'+esc(m.id)+'">'+esc(smdLabel(m))+'</option>';}).join("")+'</select><button class="btn btn-sm" style="background:#bf360c;color:#fff" onclick="App.addSgpMould()">➕ Mould add</button><span style="font-size:11px;color:#888">Mould no. apne aap aa jayega, aur wapas aane tak track hoga.</span></div>';
+}
+function smdRowsData(){
+  const f=temp.smdF||{status:"",q:"",party:""};
+  let list=smdSorted().map(function(m){return{m:m,st:smdStatusOf(m),w:smdWhere(m)};});
+  if(f.status)list=list.filter(function(x){return x.st===f.status;});
+  if(f.party)list=list.filter(function(x){return x.w.out&&x.w.party===f.party;});
+  if(f.q){const q=String(f.q).toLowerCase();list=list.filter(function(x){return(x.m.mouldNo+" "+x.m.name+" "+(x.m.ownNo||"")+" "+(x.w.party||"")+" "+(x.w.gpNo||"")).toLowerCase().includes(q);});}
+  return list;
+}
+function storeSmdHtml(){
+  const ro=isRO(),all=smdSorted();
+  const sts=all.map(smdStatusOf),cnt={in:0,out:0,scrap:0};sts.forEach(function(x){cnt[x]++;});
+  const active=cnt.in+cnt.out;
+  const modeBtn=function(mode,lbl,bg){return'<button class="btn '+(mode==="mould"?"btn-primary":"btn-secondary")+'" style="'+(mode==="mould"?"background:"+bg:"")+'" onclick="App.setGrnMode(\''+mode+'\')">'+lbl+'</button>';};
+  const bar='<div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap">'+modeBtn("purchase","📥 GRN (Purchase)")+modeBtn("gatepass","🚪 Gate Pass")+modeBtn("internal","🔄 Internal In/Out")+modeBtn("storepo","📑 Purchase Order")+modeBtn("mould","🛠️ Mould Register","#bf360c")+'</div>';
+  const card=function(bg,fg,t,n,sub){return'<div style="flex:1;min-width:150px;background:'+bg+';border-radius:10px;padding:10px 14px"><div style="font-size:12px;color:'+fg+';font-weight:700">'+t+'</div><div style="font-size:26px;font-weight:800;color:'+fg+'">'+n+'</div><div style="font-size:11px;color:#666">'+sub+'</div></div>';};
+  const cards='<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">'+card("#e8f5e9","#2e7d32","🛠️ Kul Mould",active,"chalu (scrap ke alawa)")+card("#e3f2fd","#1565c0","🏠 Ghar par",cnt.in,"store / factory me")+card("#fff3e0","#e65100","📤 Bahar",cnt.out,"party / job worker ke paas")+card("#eceff1","#546e7a","⚫ Scrap / Band",cnt.scrap,"ab use nahi")+'</div>';
+  const f=temp.smdF||{status:"",q:"",party:""};
+  const parties=[...new Set(all.map(function(m){return smdWhere(m);}).filter(function(w){return w.out;}).map(function(w){return w.party;}))].sort();
+  const addForm=ro?"":'<div class="card"><div class="card-title">➕ Naya Mould</div><div class="card-body"><div class="grid2"><div><label class="lbl">Mould No. (auto)</label><input class="inp" value="'+esc(smdNextNo())+'" readonly style="background:#f5f5f5;font-weight:800"></div><div><label class="lbl">Mould ka naam / kis product ka *</label><input class="inp" id="mdName" placeholder="jaise: ONE PLUS JAR 500 mould"></div><div><label class="lbl">Mould par likha number / code (optional)</label><input class="inp" id="mdOwn" placeholder="jo mould par khuda ho"></div><div><label class="lbl">Cavity (optional)</label><input class="inp" id="mdCav" type="number" min="0" placeholder="jaise 4"></div><div style="grid-column:1/-1"><label class="lbl">Remark (optional)</label><input class="inp" id="mdRemark"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-primary" onclick="App.smdSave()">💾 Mould Save</button><button class="btn btn-secondary" onclick="document.getElementById(\'mdBulkBox\').style.display=document.getElementById(\'mdBulkBox\').style.display===\'none\'?\'block\':\'none\'">📋 Purane moulds ek saath jodo</button></div><div id="mdBulkBox" style="display:none;margin-top:10px"><label class="lbl">Har line me ek mould ka naam (har ek ko apne aap MLD number milega)</label><textarea class="inp" id="mdBulk" rows="6" placeholder="Mould 1 ka naam&#10;Mould 2 ka naam&#10;..."></textarea><button class="btn btn-success" style="margin-top:6px" onclick="App.smdBulkSave()">➕ Sab add karo</button></div></div></div>';
+  const rows=smdRowsData().map(function(x){
+    const m=x.m,w=x.w,st=x.st;
+    const where=st==="scrap"?'<span class="badge" style="background:#546e7a">⚫ Scrap</span>':(st==="out"?'<span class="badge" style="background:#e65100">📤 Bahar</span> <b>'+esc(w.party)+'</b><div style="font-size:11px;color:#666">'+esc(w.gpNo)+' · '+esc(fmtDate(w.date))+(w.expected?' · expected '+esc(fmtDate(w.expected)):"")+(w.purpose?'<br>'+esc(w.purpose):"")+'</div>':'<span class="badge" style="background:#2e7d32">🏠 Ghar par</span>');
+    const late=(st==="out"&&w.expected&&w.expected<todayStr())?' <span style="color:#c62828;font-weight:700;font-size:11px">⏰ late</span>':"";
+    const act='<button class="btn btn-sm btn-secondary" onclick="App.smdHistoryView(\''+m.id+'\')">📜</button>'+(ro?"":' <button class="btn btn-sm btn-secondary" onclick="App.smdEdit(\''+m.id+'\')">✏️</button>'+(st==="in"?' <button class="btn btn-sm" style="background:#bf360c;color:#fff" onclick="App.smdSend(\''+m.id+'\')">📤 Bhejo</button>':"")+(st!=="out"?' <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.smdToggleScrap(\''+m.id+'\')">'+(m.scrap?"↩️ Wapas chalu":"⚫ Scrap")+'</button>':""));
+    return'<tr style="'+(st==="scrap"?"opacity:.55":"")+'"><td><b>'+esc(m.mouldNo)+'</b></td><td><b>'+esc(m.name)+'</b>'+(m.ownNo?'<div style="font-size:11px;color:#666">Mould par: '+esc(m.ownNo)+'</div>':"")+(m.remark?'<div style="font-size:11px;color:#888">'+esc(m.remark)+'</div>':"")+'</td><td>'+(m.cavities?esc(m.cavities):"—")+'</td><td>'+where+late+'</td><td>'+(st==="out"?w.days+' din':"—")+'</td><td style="white-space:nowrap">'+act+'</td></tr>';
+  }).join("")||'<tr><td colspan="6" style="text-align:center;color:#999;padding:18px">Koi mould nahi mila</td></tr>';
+  const list='<div class="card"><div class="card-title">🛠️ Mould List (A → Z)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Status</label><select class="inp" style="margin:0;width:170px" onchange="App.smdSetFilter(\'status\',this.value)"><option value="">Sab</option><option value="in" '+(f.status==="in"?"selected":"")+'>🏠 Ghar par</option><option value="out" '+(f.status==="out"?"selected":"")+'>📤 Bahar</option><option value="scrap" '+(f.status==="scrap"?"selected":"")+'>⚫ Scrap</option></select></div><div><label class="lbl">Kis party ke paas</label><select class="inp" style="margin:0;width:200px" onchange="App.smdSetFilter(\'party\',this.value)"><option value="">Sab</option>'+parties.map(function(p){return'<option value="'+esc(p)+'" '+(f.party===p?"selected":"")+'>'+esc(p)+'</option>';}).join("")+'</select></div><div><label class="lbl">Search</label><input class="inp" id="mdSearch" value="'+esc(f.q)+'" placeholder="Mould no / naam / party" style="margin:0;width:200px" oninput="App.smdSetSearch(this.value)"></div><button class="btn btn-success" onclick="App.smdExcel()">📥 Excel</button><button class="btn btn-primary" onclick="App.smdPrint(0)">🖨️ A–Z List Print</button><button class="btn" style="background:#e65100;color:#fff" onclick="App.smdPrint(1)">📤 Bahar wale (party-wise) Print</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Mould No</th><th>Naam</th><th>Cavity</th><th>Abhi kahan hai</th><th>Bahar</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
+  return(typeof roBanner==="function"?roBanner():"")+bar+cards+addForm+list;
+}
+const StoreMouldApp={
+  smdSave(){
+    if(denyAction("store"))return;
+    const g=function(id){return((document.getElementById(id)||{}).value||"").trim();};
+    const name=g("mdName").replace(/\s+/g," ");if(!name){alert("Mould ka naam likho");return;}
+    if(!state.storeMoulds)state.storeMoulds=[];
+    const m={id:uid(),mouldNo:smdNextNo(),ownNo:g("mdOwn"),name:name,cavities:Number(g("mdCav"))||0,remark:g("mdRemark"),scrap:false,savedAt:nowStr(),savedBy:state.currentUser?state.currentUser.name:"",_ts:Date.now()};
+    state.storeMoulds.push(m);persist("store_moulds",state.storeMoulds);
+    try{auditEvent("Mould Add",m.mouldNo+" · "+m.name);}catch(e){}
+    alert("✅ "+m.mouldNo+" bana: "+m.name);renderTabContent();
+  },
+  smdBulkSave(){
+    if(denyAction("store"))return;
+    const lines=String((document.getElementById("mdBulk")||{}).value||"").split(/\r?\n/).map(function(x){return x.trim().replace(/\s+/g," ");}).filter(Boolean);
+    if(!lines.length){alert("Kam se kam ek naam likho");return;}
+    if(!confirm(lines.length+" naye mould add karne hain? Har ek ko apne aap MLD number milega."))return;
+    if(!state.storeMoulds)state.storeMoulds=[];
+    lines.forEach(function(nm){state.storeMoulds.push({id:uid(),mouldNo:smdNextNo(),ownNo:"",name:nm,cavities:0,remark:"",scrap:false,savedAt:nowStr(),savedBy:state.currentUser?state.currentUser.name:"",_ts:Date.now()});});
+    persist("store_moulds",state.storeMoulds);try{auditEvent("Mould Add",lines.length+" mould ek saath");}catch(e){}
+    renderTabContent();
+  },
+  smdEdit(id){
+    if(denyAction("store"))return;
+    const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
+    const nm=prompt("Mould ka naam ("+m.mouldNo+"):",m.name);if(nm===null)return;
+    if(!nm.trim()){alert("Naam khali nahi ho sakta");return;}
+    const own=prompt("Mould par likha number / code (optional):",m.ownNo||"");if(own===null)return;
+    const cav=prompt("Cavity (optional):",m.cavities||"");if(cav===null)return;
+    const rm=prompt("Remark (optional):",m.remark||"");if(rm===null)return;
+    m.name=nm.trim().replace(/\s+/g," ");m.ownNo=own.trim();m.cavities=Number(cav)||0;m.remark=rm.trim();m._ts=Date.now();
+    persist("store_moulds",state.storeMoulds);renderTabContent();
+  },
+  smdToggleScrap(id){
+    if(denyAction("store"))return;
+    const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
+    if(smdWhere(m).out){alert("Ye mould abhi bahar hai — pehle wapas lo.");return;}
+    if(!m.scrap&&!confirm(m.mouldNo+" ko Scrap / Band karna hai? (Number kisi aur ko nahi milega, list me dikhta rahega)"))return;
+    m.scrap=!m.scrap;m._ts=Date.now();persist("store_moulds",state.storeMoulds);
+    try{auditEvent(m.scrap?"Mould Scrap":"Mould Restore",m.mouldNo+" · "+m.name);}catch(e){}
+    renderTabContent();
+  },
+  smdSend(id){
+    const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
+    if(m.scrap||smdWhere(m).out){alert("Ye mould abhi nahi bheja ja sakta.");return;}
+    temp.sgpType="returnable";temp.sgpItems=temp.sgpItems||[];
+    if(!temp.sgpItems.some(function(i){return String(i.mouldId)===String(m.id);}))temp.sgpItems.push({name:smdLabel(m),qty:1,unit:"Pcs",mouldId:m.id,mouldNo:m.mouldNo});
+    App.setGrnMode("gatepass");
+  },
+  addSgpMould(){
+    const sel=document.getElementById("sgpMouldSel");if(!sel||!sel.value){alert("Pehle mould chuno");return;}
+    const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(sel.value);});if(!m)return;
+    if(m.scrap||smdWhere(m).out){alert("Ye mould abhi nahi bheja ja sakta (scrap ya pehle se bahar).");return;}
+    temp.sgpItems=temp.sgpItems||[];
+    if(temp.sgpItems.some(function(i){return String(i.mouldId)===String(m.id);})){alert("Ye mould pehle se list me hai");return;}
+    temp.sgpItems.push({name:smdLabel(m),qty:1,unit:"Pcs",mouldId:m.id,mouldNo:m.mouldNo});
+    document.getElementById("sgpItemsBody").innerHTML=sgpItemsRowsHtml();
+    const op=sel.querySelector('option[value="'+m.id+'"]');if(op)op.remove();sel.value="";
+  },
+  smdSetFilter(k,v){temp.smdF=Object.assign({status:"",q:"",party:""},temp.smdF||{});temp.smdF[k]=v;renderTabContent();},
+  smdSetSearch(v){temp.smdF=Object.assign({status:"",q:"",party:""},temp.smdF||{});temp.smdF.q=v;clearTimeout(window._mdT);window._mdT=setTimeout(function(){renderTabContent();setTimeout(function(){const e=document.getElementById("mdSearch");if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length);}},0);},350);},
+  smdHistoryView(id){
+    const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
+    const h=smdHistory(m),w=smdWhere(m);
+    const old=document.getElementById("mdHistDlg");if(old)old.remove();
+    const d=document.createElement("div");d.id="mdHistDlg";d.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px";
+    d.innerHTML='<div style="background:#fff;border-radius:12px;max-width:720px;width:100%;max-height:90vh;overflow:auto;padding:16px"><div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:17px;font-weight:800;color:#bf360c">🛠️ '+esc(m.mouldNo)+' — '+esc(m.name)+'</div><button class="btn btn-secondary btn-sm" onclick="document.getElementById(\'mdHistDlg\').remove()">✕ Close</button></div><div style="margin:8px 0 10px;font-size:13px">'+(m.scrap?'⚫ Scrap / Band':(w.out?'📤 Abhi <b>'+esc(w.party)+'</b> ke paas ('+esc(w.gpNo)+', '+w.days+' din se)':'🏠 Abhi ghar par'))+'</div><div class="table-wrap"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Gate Pass</th><th>Bheja</th><th>Party</th><th>Kaam</th><th>Status</th></tr></thead><tbody>'+(h.length?h.map(function(x){return'<tr><td><b>'+esc(x.gpNo)+'</b></td><td>'+esc(fmtDate(x.date))+'</td><td>'+esc(x.party)+'</td><td>'+esc(x.purpose||"—")+'</td><td>'+(x.back?'✅ Wapas aaya'+(x.retDate?' ('+esc(fmtDate(x.retDate))+')':""):'📤 Abhi bahar')+'</td></tr>';}).join(""):'<tr><td colspan="5" style="text-align:center;color:#999;padding:14px">Ye mould abhi tak kahin nahi bheja gaya</td></tr>')+'</tbody></table></div></div>';
+    document.body.appendChild(d);
+  },
+  smdExcel(){
+    const list=smdSorted().map(function(m){return{m:m,st:smdStatusOf(m),w:smdWhere(m)};});
+    const rows=list.map(function(x){const m=x.m,w=x.w;return[m.mouldNo,m.name,m.ownNo||"",m.cavities||"",x.st==="scrap"?"Scrap":(x.st==="out"?"Bahar":"Ghar par"),w.out?w.party:"",w.out?w.gpNo:"",w.out?w.date:"",w.out?w.days:"",w.out?(w.expected||""):"",m.remark||""];});
+    exportCSV(["Mould No","Mould ka naam","Mould par no.","Cavity","Status","Abhi kahan (Party)","Gate Pass","Bheje ki date","Kitne din se bahar","Expected wapsi","Remark"],rows,"mould_list_"+todayStr()+".xlsx");
+  },
+  smdPrint(outOnly){
+    const all=smdSorted().map(function(m){return{m:m,st:smdStatusOf(m),w:smdWhere(m)};});
+    const cnt={in:0,out:0,scrap:0};all.forEach(function(x){cnt[x.st]++;});
+    const w=window.open("","_blank","width=1000,height=750");if(!w){alert("Popup blocked!");return;}
+    let body="";
+    if(outOnly){
+      const by={};all.filter(function(x){return x.st==="out";}).forEach(function(x){(by[x.w.party]=by[x.w.party]||[]).push(x);});
+      body=Object.keys(by).sort().map(function(pt){return'<h3 style="margin:14px 0 4px">'+esc(pt)+' ('+by[pt].length+')</h3><table><thead><tr><th>Mould No</th><th>Naam</th><th>Gate Pass</th><th>Bheja</th><th>Din</th><th>Kaam</th></tr></thead><tbody>'+by[pt].map(function(x){return'<tr><td>'+esc(x.m.mouldNo)+'</td><td>'+esc(x.m.name)+'</td><td>'+esc(x.w.gpNo)+'</td><td>'+esc(fmtDate(x.w.date))+'</td><td>'+x.w.days+'</td><td>'+esc(x.w.purpose||"")+'</td></tr>';}).join("")+'</tbody></table>';}).join("")||'<p>Abhi koi mould bahar nahi hai.</p>';
+    }else{
+      body='<table><thead><tr><th>#</th><th>Mould No</th><th>Naam</th><th>Mould par no.</th><th>Cavity</th><th>Status / Kahan</th></tr></thead><tbody>'+all.map(function(x,i){return'<tr><td>'+(i+1)+'</td><td>'+esc(x.m.mouldNo)+'</td><td>'+esc(x.m.name)+'</td><td>'+esc(x.m.ownNo||"")+'</td><td>'+(x.m.cavities||"")+'</td><td>'+(x.st==="scrap"?"Scrap":(x.st==="out"?"Bahar — "+esc(x.w.party)+" ("+esc(x.w.gpNo)+", "+x.w.days+" din)":"Ghar par"))+'</td></tr>';}).join("")+'</tbody></table>';
+    }
+    w.document.write('<!DOCTYPE html><html><head><title>Mould '+(outOnly?"Bahar":"List")+'</title><style>@page{size:A4;margin:10mm}@media print{.np{display:none!important}}body{font-family:Arial;padding:14px}h2{text-align:center;color:#bf360c;margin:0}.sub{text-align:center;font-size:13px;color:#555;margin:4px 0 10px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #444;padding:4px 7px;font-size:12px}th{background:#eee}.btn{padding:8px 20px;background:#bf360c;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class="np" style="text-align:center"><button class="btn" onclick="window.print()">🖨️ Print</button></div><h2>Jimit Pet LLP — '+(outOnly?"Bahar wale Mould (Party-wise)":"Mould List (A → Z)")+'</h2><div class="sub">'+esc(fmtDate(todayStr()))+' · Kul chalu: '+(cnt.in+cnt.out)+' · Ghar par: '+cnt.in+' · Bahar: '+cnt.out+(cnt.scrap?' · Scrap: '+cnt.scrap:"")+'</div>'+body+'</body></html>');
+    w.document.close();
+  }
+};
 function plannerRecompute(mt,skipExtra){
   const items=mt?temp.mtPlannerItems:temp.plannerItems,boms=mt?state.mtBomMaster:state.bomMaster;
   const repl=(mt?temp.mtPlannerRepl:temp.plannerRepl)||{};
@@ -3840,7 +3994,7 @@ function renderStoreTab(){
   const modeTitle=mode==="purchase"?"📥 New GRN (Stock In — Purchase)":mode==="return"?"↩️ Return from Plant (Stock In)":internalType==="issue"?"➡️ Internal Issue (Stock Out)":"⬅️ Internal Receive (Stock In)";
   return`${roBanner()}<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="App.openStoreItemModal()">📋 Store Item Master (${storeItemCount()})</button></div>
   <div class="card"><div class="card-title">${modeTitle}</div><div class="card-body">
-    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap"><button class="btn ${mode==="purchase"?"btn-primary":"btn-secondary"}" onclick="App.setGrnMode('purchase')">📥 GRN (Purchase)</button><button class="btn btn-secondary" onclick="App.setGrnMode('gatepass')">🚪 Gate Pass</button><button class="btn ${mode==="internal"?"btn-primary":"btn-secondary"}" style="${mode==="internal"?"background:#e65100":""}" onclick="App.setGrnMode('internal')">🔄 Internal In/Out</button><button class="btn btn-secondary" onclick="App.setGrnMode('storepo')">📑 Purchase Order</button></div>
+    <div style="display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap"><button class="btn ${mode==="purchase"?"btn-primary":"btn-secondary"}" onclick="App.setGrnMode('purchase')">📥 GRN (Purchase)</button><button class="btn btn-secondary" onclick="App.setGrnMode('gatepass')">🚪 Gate Pass</button><button class="btn ${mode==="internal"?"btn-primary":"btn-secondary"}" style="${mode==="internal"?"background:#e65100":""}" onclick="App.setGrnMode('internal')">🔄 Internal In/Out</button><button class="btn btn-secondary" onclick="App.setGrnMode('storepo')">📑 Purchase Order</button><button class="btn btn-secondary" onclick="App.setGrnMode('mould')">🛠️ Mould Register</button></div>
     ${mode==="internal"?`<div style="display:flex;gap:10px;margin-bottom:14px"><label style="font-size:13px;cursor:pointer"><input type="radio" name="internalType" value="issue" ${internalType==="issue"?"checked":""} onchange="App.setInternalType('issue')"> ➡️ Issue (Stock Out)</label><label style="font-size:13px;cursor:pointer"><input type="radio" name="internalType" value="receive" ${internalType==="receive"?"checked":""} onchange="App.setInternalType('receive')"> ⬅️ Receive (Stock In)</label></div>`:""}
     <div class="grid2">
       ${mode==="internal"?`<div><label class="lbl">Factory Challan No. *</label><input class="inp" id="grnChallanNo" placeholder="Challan No type karo"></div>`:`<div><label class="lbl">${mode==="purchase"?"GRN No (Auto)":"Return No (Auto)"}</label><input class="inp" value="${mode==="purchase"?genGrnNo():genReturnNo()}" readonly style="background:#f5f5f5;font-weight:700"></div>`}
@@ -6701,7 +6855,7 @@ const MtWhyApp={
 // ══════════════════════════════════════════════════════════════════════════
 const CLOUD_URL="https://hawuifhzjwvdaieowpkj.supabase.co";
 const CLOUD_KEY="sb_publishable_hnfEhQ7HBPEFLjYoXpQiMw_JePcUjuB";
-const CLOUD_PROP_OF={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",pos:"purchaseOrders",mt_pos:"mtPos",mt_dispatches:"mtDispatches",batch_options:"batchOptions",mt_items:"mtItems",mt_packings:"mtPackings",item_master:"itemMaster",bom_master:"bomMaster",production_plans:"productionPlans",store_ledger:"storeLedger",grns:"grns",mt_bom_master:"mtBomMaster",mould_items:"mouldItems",mould_mats:"mouldMats",mould_colours:"mouldColours",mould_programs:"mouldPrograms",mould_products:"mouldProducts",mould_groups:"mouldGroups",app_settings:"appSettings",mt_production_plans:"mtProductionPlans",mt_divisions:"mtDivisions",store_items:"storeItems",store_qty_types:"storeQtyTypes",store_categories:"storeCategories",audit_log:"auditLog",stock_requests:"stockRequests",store_gate_passes:"storeGatePasses",store_pos:"storePOs",pay_workers:"payWorkers",pay_cfg:"payCfg",pay_att:"payAtt",pay_adv:"payAdv",pay_locks:"payLocks",edit_requests:"editRequests",store_batches:"storeBatches",recycle_bin:"recycleBin",next_challan_override:"nextChallanOverride",party_emails:"partyEmails",auto_triggered_products:"autoTriggeredProducts",gate_passes:"gatePasses",parties:"parties",acc_bills:"accBills",acc_receipts:"accReceipts",invoices:"invoices",credit_notes:"creditNotes",debit_notes:"debitNotes",item_rates:"itemRates",company:"company"};
+const CLOUD_PROP_OF={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",pos:"purchaseOrders",mt_pos:"mtPos",mt_dispatches:"mtDispatches",batch_options:"batchOptions",mt_items:"mtItems",mt_packings:"mtPackings",item_master:"itemMaster",bom_master:"bomMaster",production_plans:"productionPlans",store_ledger:"storeLedger",grns:"grns",mt_bom_master:"mtBomMaster",mould_items:"mouldItems",mould_mats:"mouldMats",mould_colours:"mouldColours",mould_programs:"mouldPrograms",mould_products:"mouldProducts",mould_groups:"mouldGroups",app_settings:"appSettings",mt_production_plans:"mtProductionPlans",mt_divisions:"mtDivisions",store_items:"storeItems",store_qty_types:"storeQtyTypes",store_categories:"storeCategories",audit_log:"auditLog",stock_requests:"stockRequests",store_gate_passes:"storeGatePasses",store_pos:"storePOs",store_moulds:"storeMoulds",pay_workers:"payWorkers",pay_cfg:"payCfg",pay_att:"payAtt",pay_adv:"payAdv",pay_locks:"payLocks",edit_requests:"editRequests",store_batches:"storeBatches",recycle_bin:"recycleBin",next_challan_override:"nextChallanOverride",party_emails:"partyEmails",auto_triggered_products:"autoTriggeredProducts",gate_passes:"gatePasses",parties:"parties",acc_bills:"accBills",acc_receipts:"accReceipts",invoices:"invoices",credit_notes:"creditNotes",debit_notes:"debitNotes",item_rates:"itemRates",company:"company"};
 function cloudStable(v){
   if(v===undefined||v===null)return "null";
   if(typeof v!=="object")return JSON.stringify(v);
@@ -7923,6 +8077,7 @@ function payIssueEmpId(){
 // jinke paas ID nahi hai unko kaam shuru hone ke order me ID de do (sirf ek baar chalta hai)
 function payEnsureEmpIds(){
   try{
+    if(isAdminU())payCfgDoc(); // purani payroll settings (appSettings me thi) ek baar pay_cfg me shift ho jayengi
     const ws=payWorkersAll(),need=ws.filter(function(w){return!w.empId;});
     if(!need.length||!isAdminU())return;
     const d=payCfgDoc();let mx=payEmpMax();
@@ -8675,6 +8830,7 @@ Object.assign(App,ProgramStockApp);
 Object.assign(App,SpoApp);
 Object.assign(App,LoginUnlockApp);
 Object.assign(App,PayPfApp);
+Object.assign(App,StoreMouldApp);
 Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
 function getMinStock(name){const it=(state.storeItems||[]).find(i=>i.name===name&&Number(i.minStock)>0);return it?Number(it.minStock):10;}
@@ -11573,7 +11729,7 @@ window.App=App; window.AC=AC;
   try{sessionStorage.setItem("jpl_fy",FY.label);}catch(e){}
   const map={users:"users",packings:"packings",categories:"categories",dispatches:"dispatches",
     purchaseOrders:"pos",mtPos:"mt_pos",mtDispatches:"mt_dispatches",batchOptions:"batch_options",
-    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",storePOs:"store_pos",payWorkers:"pay_workers",payCfg:"pay_cfg",payAtt:"pay_att",payAdv:"pay_adv",payLocks:"pay_locks",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
+    mtItems:"mt_items",mtPackings:"mt_packings",itemMaster:"item_master",bomMaster:"bom_master",productionPlans:"production_plans",storeLedger:"store_ledger",grns:"grns",mtBomMaster:"mt_bom_master",mouldItems:"mould_items",mouldMats:"mould_mats",mouldColours:"mould_colours",mouldPrograms:"mould_programs",mouldProducts:"mould_products",mouldGroups:"mould_groups",appSettings:"app_settings",mtProductionPlans:"mt_production_plans",mtDivisions:"mt_divisions",storeItems:"store_items",storeQtyTypes:"store_qty_types",storeCategories:"store_categories",auditLog:"audit_log",stockRequests:"stock_requests",storeGatePasses:"store_gate_passes",storePOs:"store_pos",storeMoulds:"store_moulds",payWorkers:"pay_workers",payCfg:"pay_cfg",payAtt:"pay_att",payAdv:"pay_adv",payLocks:"pay_locks",editRequests:"edit_requests",storeBatches:"store_batches",recycleBin:"recycle_bin",nextChallanOverride:"next_challan_override",partyEmails:"party_emails",autoTriggeredProducts:"auto_triggered_products",lastAutoBackupDate:"last_auto_backup_date",lastAutoEmailDate:"last_auto_email_date",lastMtAlertEmailDate:"last_mt_alert_email_date",lastPendingCategoryEmailDate:"last_pending_category_email_date",lastProductionReminderDate:"last_production_reminder_date",gatePasses:"gate_passes",parties:"parties",accBills:"acc_bills",accReceipts:"acc_receipts",invoices:"invoices",creditNotes:"credit_notes",debitNotes:"debit_notes",itemRates:"item_rates",company:"company"};
   for(const [sk,dbk] of Object.entries(map)){ const d=await DB.get(dbk); if(d)state[sk]=d; }
   await migratePlaintextPasswords();
   backfillDispatchBatches();
@@ -11598,7 +11754,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261214-1";
+const APP_BUILD="20261214-3";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
