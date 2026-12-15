@@ -260,10 +260,10 @@ async function persist(key, data) {
 const DEFAULT_BATCH = ["ONE PLUS","STACK LINE","PURPLE","GLASS LOOK","DENMARK","KIA","BOTTLE"];
 const DEFAULT_CATS  = ["Jar","Bottle","Lunchbox","Diwali Item"];
 const INIT_USERS    = []; // koi default user nahi — naye device par pehle ☁️ Cloud se jodo
-const PERMS = ["gatePass","packing","pendingStock","stockSummary","dispatch","dispatchRegister","po","pendingOrder","orderVsAvailable","mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","planner","store","inventoryStock","productionReport","mtPlanner","home","minStock","mtReport","mtSalesDashboard","programStock","canMake","accounts","invoice","mouldPlanner"];
+const PERMS = ["gatePass","packing","pendingStock","stockSummary","dispatch","dispatchRegister","po","pendingOrder","orderVsAvailable","mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","planner","store","storeMould","inventoryStock","productionReport","mtPlanner","home","minStock","mtReport","mtSalesDashboard","programStock","canMake","accounts","invoice","mouldPlanner"];
 const PERM_LABELS = {gatePass:"Gate Pass",packing:"Packing",pendingStock:"Pending Stock",stockSummary:"Stock Summary",dispatch:"Dispatch",
   dispatchRegister:"Dispatch Register",po:"Purchase Order",pendingOrder:"Pending Orders",orderVsAvailable:"Order vs Available",
-  mtPo:"MT PO",mtDispatch:"MT Dispatch",mtPending:"MT Pending",mtPacking:"MT Packing",mtVehReq:"MT Vehicle Req",planner:"Production Planner",store:"Store / Inventory",inventoryStock:"Inventory Stock",mtPlanner:"MT Production Planner",mtSalesDashboard:"MT Sales Dashboard",productionReport:"Production Report",home:"Home Dashboard",minStock:"Min Stock & Purchase List",mtReport:"MT Delivery Report",programStock:"Program Stock Check",canMake:"Can Make Report",accounts:"Accounts — Party, Bills, Payments, Reports",invoice:"Invoice (Dispatch)",mouldPlanner:"Moulding Planner"};
+  mtPo:"MT PO",mtDispatch:"MT Dispatch",mtPending:"MT Pending",mtPacking:"MT Packing",mtVehReq:"MT Vehicle Req",planner:"Production Planner",store:"Store / Inventory",storeMould:"Mould Register (Store me sirf Mould)",inventoryStock:"Inventory Stock",mtPlanner:"MT Production Planner",mtSalesDashboard:"MT Sales Dashboard",productionReport:"Production Report",home:"Home Dashboard",minStock:"Min Stock & Purchase List",mtReport:"MT Delivery Report",programStock:"Program Stock Check",canMake:"Can Make Report",accounts:"Accounts — Party, Bills, Payments, Reports",invoice:"Invoice (Dispatch)",mouldPlanner:"Moulding Planner"};
 
 // ── STATE ─────────────────────────────────────
 let state = {
@@ -596,7 +596,7 @@ function alertBadge(days){
   return`<span class="badge" style="background:#2e7d32;">✅ ${days}d</span>`;
 }
 function canAcc(){const u=state.currentUser;return !!u&&(u.role==="admin"||!!(u.permissions&&u.permissions.accounts));}
-function can(p){const u=state.currentUser;if(!u)return false;if(u.role==="owner")return ["stockSummary","pendingOrder","mtPending","mtPacking","inventoryStock","canMake"].includes(p);return u.role==="admin"||!!(u.permissions&&u.permissions[p])||!!u.readOnly||(p==="mouldPlanner"&&!!(u.permissions&&u.permissions.planner));}
+function can(p){const u=state.currentUser;if(!u)return false;if(u.role==="owner")return ["stockSummary","pendingOrder","mtPending","mtPacking","inventoryStock","canMake"].includes(p);return u.role==="admin"||!!(u.permissions&&u.permissions[p])||!!u.readOnly||(p==="mouldPlanner"&&!!(u.permissions&&u.permissions.planner))||(p==="storeMould"&&!!(u.permissions&&u.permissions.store));}
 function isRO(){const u=state.currentUser;return!!u&&u.role!=="admin"&&(!!u.readOnly||u.role==="owner");}
 // ── STRICT TAB ACCESS: user ko sirf wahi tab/kaam milega jiski permission hai ──
 const ALL_TAB_KEYS=["packing","home","pendingStock","stockSummary","dispatch","dispatchRegister","gatePass","po","pendingOrder","orderVsAvailable","mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","planner","mouldPlanner","mtPlanner","mtSalesDashboard","store","inventoryStock","canMake","accParty","accBills","accPay","accRates","accOut","invoice","creditNote","debitNote","productionReport","minStock","mtReport","programStock","userManagement","recycleBin","yearEnd","auditLog","periodReport","payEntry","paySumDaily"];
@@ -608,6 +608,7 @@ function tabAllowed(tab){
   if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport"||PAY_TAB_KEYS.includes(tab))return false;
   if(["accParty","accBills","accPay","accRates","accOut"].includes(tab))return canAcc();
   if(tab==="creditNote"||tab==="debitNote")return can("invoice");
+  if(tab==="store")return can("store")||can("storeMould");
   return can(tab);
 }
 function firstAllowedTab(){for(const k of ALL_TAB_KEYS){if(tabAllowed(k))return k;}return "";}
@@ -1252,7 +1253,7 @@ function _sxInit(){
 }
 
 const _rIst=renderInventoryStockTab;renderInventoryStockTab=function(){return stockReqHtml()+_rIst();};
-const _rSt=renderStoreTab;renderStoreTab=function(){if(temp.grnMode==="gatepass")return storeTodayHtml()+storeGatePassHtml();if(temp.grnMode==="storepo")return storeTodayHtml()+storePoHtml();if(temp.grnMode==="mould")return storeTodayHtml()+storeSmdHtml();return storeTodayHtml()+_rSt();};
+const _rSt=renderStoreTab;renderStoreTab=function(){if(!can("store")&&can("storeMould")){temp.grnMode="mould";return storeSmdHtml();}if(temp.grnMode==="gatepass")return storeTodayHtml()+storeGatePassHtml();if(temp.grnMode==="storepo")return storeTodayHtml()+storePoHtml();if(temp.grnMode==="mould")return storeTodayHtml()+storeSmdHtml();return storeTodayHtml()+_rSt();};
 // ══════════ v15: Store Gate Pass (Returnable / Non-Returnable) + Today IN/OUT print (packing jaisa) ══════════
 function genSgpNo(type){
   const pre=type==="returnable"?"RGP":"NGP";let max=0;
@@ -1298,14 +1299,14 @@ function storeGatePassHtml(){
   const names=[...new Set(getAllStoreItemNames().concat(all.flatMap(function(g){return(g.items||[]).map(function(i){return i.name;});})))].sort();
   const list=sgpFiltered().slice(0,200);
   const th='style="padding:6px 8px;background:#1a237e;color:#fff;font-size:12px"',td='style="padding:6px 8px;font-size:12px;border-bottom:1px solid #eee;vertical-align:top"';
-  const rows=list.map(function(g){
+  const _sgF=!!(temp.sgpFQ);const rows=stRows(list.map(function(g){
     const tt=sgpTotals(g),isR=g.type==="returnable",done=g.status==="returned"||g.status==="closed";
     const badge=isR?'<span class="badge" style="background:#6a1b9a">🔁 Returnable</span>':'<span class="badge" style="background:#e65100">➡️ Non-Returnable</span>';
     const items=(g.items||[]).map(function(i){return esc(i.name)+' <b>'+esc(gpQ(i))+'</b>'+(isR&&Number(i.retQty)?' <span style="color:#2e7d32">(wapas '+i.retQty+(i.unit?' '+esc(i.unit):'')+')</span>':'');}).join(", ");
     const info=isR?(g.expectedReturn?'Expected: '+esc(fmtDate(g.expectedReturn)):'')+(!done?' · '+sgpDaysOpen(g)+' din se bahar':''):(!done?sgpDaysOpen(g)+' din se job work par':(g.closeRemark?esc(g.closeRemark):''));
     const act=(!ro&&!done?(isR?'<button class="btn btn-sm btn-success" onclick="App.openSgpReturn('+g.id+')">↩️ Wapas aaya</button> ':'<button class="btn btn-sm btn-success" onclick="App.openSgpClose('+g.id+')">✅ Khatam karo</button> '):'')+'<button class="btn btn-sm btn-primary" onclick="App.printSgp('+g.id+')">🖨️</button> '+((g.returns||[]).length?'<button class="btn btn-sm btn-secondary" onclick="App.showSgpHistory('+g.id+')">📜</button> ':'')+(isAdminU()?'<button class="btn btn-sm btn-danger" onclick="App.deleteStoreGatePass('+g.id+')">Del</button>':'');
     return'<tr><td '+td+'><b>'+esc(g.gpNo)+'</b><div>'+badge+'</div></td><td '+td+'>'+esc(fmtDate(g.date))+'</td><td '+td+'><b>'+esc(g.party)+'</b>'+(g.vehicle?'<div style="font-size:11px;color:#666">'+esc(g.vehicle)+'</div>':'')+'</td><td '+td+'>'+items+(g.purpose?'<div style="font-size:11px;color:#666">'+esc(g.purpose)+'</div>':'')+'</td><td '+td+'>'+sgpStatusChip(g)+'<div style="font-size:11px;color:#666;margin-top:3px">'+info+'</div></td><td '+td+' style="white-space:nowrap">'+act+'</td></tr>';
-  }).join("")||'<tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Koi gate pass nahi mila</td></tr>';
+  }),_sgF)||'<tr><td colspan="6" style="text-align:center;color:#999;padding:24px">Koi gate pass nahi mila</td></tr>';
   const rb=function(v,lab,desc){return'<label style="flex:1;min-width:230px;display:flex;gap:8px;align-items:flex-start;padding:10px;border:2px solid '+(type===v?'#1a237e':'#cfd8dc')+';border-radius:8px;background:'+(type===v?'#f3f4ff':'#fff')+';cursor:pointer"><input type="radio" name="sgpType" value="'+v+'" '+(type===v?'checked':'')+' onchange="App.setSgpType(\''+v+'\')" style="margin-top:3px"><span style="font-size:13px"><b>'+lab+'</b><br><span style="color:#555">'+desc+'</span></span></label>';};
   return`${roBanner()}
   <div class="card"><div class="card-title">🚪 Store Gate Pass</div><div class="card-body">
@@ -1329,7 +1330,7 @@ function storeGatePassHtml(){
     <div><label class="lbl">Status</label><select class="inp" style="margin-bottom:0;width:190px" onchange="App.setSgpFilter('sgpFStatus',this.value)"><option value="pending" ${(temp.sgpFStatus||"pending")==="pending"?"selected":""}>⏳ Baaki (wapas / finish)</option><option value="done" ${temp.sgpFStatus==="done"?"selected":""}>✅ Khatam</option><option value="all" ${temp.sgpFStatus==="all"?"selected":""}>Sab</option></select></div>
     <div><label class="lbl">Search</label><input class="inp" id="sgpSearch" value="${esc(temp.sgpFQ||"")}" placeholder="GP no / party / item" style="margin-bottom:0;width:200px" oninput="App.onSgpSearch(this.value)"></div>
    </div>
-   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>GP No</th><th ${th}>Date</th><th ${th}>Party</th><th ${th}>Items</th><th ${th}>Status</th><th ${th}></th></tr></thead><tbody>${rows}</tbody></table></div>
+   <div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><thead><tr><th ${th}>GP No</th><th ${th}>Date</th><th ${th}>Party</th><th ${th}>Items</th><th ${th}>Status</th><th ${th}></th></tr></thead><tbody>${rows}</tbody></table></div>${stBar(list.length,_sgF)}
   </div></div>`;
 }
 function _sgpModal(id,html){
@@ -1977,7 +1978,7 @@ function shellHtml(){
     {key:"inventoryStock",label:"📦 Inventory Stock",perm:"inventoryStock"},{key:"canMake",label:"✅ Can Make Report",perm:"canMake"},{key:"accParty",label:"👥 Party Master",perm:"accounts"},{key:"accBills",label:"🧾 Bills (Sale / Purchase)",perm:"accounts"},{key:"accPay",label:"💵 Receipt / Payment",perm:"accounts"},{key:"accRates",label:"🏷️ Item Rates",perm:"accounts"},{key:"accOut",label:"📊 Accounts (Ledger / Ageing)",perm:"accounts"},{key:"invoice",label:"🧾 Invoice",perm:"invoice"},{key:"creditNote",label:"↩️ Credit Note",perm:"invoice"},{key:"debitNote",label:"📑 Debit Note",perm:"invoice"},{key:"productionReport",label:"📊 Production Report",perm:"productionReport"},{key:"minStock",label:"🛒 Min Stock & Purchase",perm:"minStock"},{key:"mtReport",label:"📈 MT Delivery Report",perm:"mtReport"},{key:"programStock",label:"✅ Program Stock Check",perm:"programStock"},
     {key:"payEntry",label:"📝 Daily Entry",perm:"payrollEntry"},{key:"paySumDaily",label:"📅 Daily Summary",perm:"payrollEntry"},
     ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"},{key:"payPf",label:"🏦 PF Challan",perm:"userManagement"}]:[])
-  ].filter(t=>t.perm==="accounts"?canAcc():t.perm==="payrollEntry"?payCanEntry():can(t.perm));
+  ].filter(t=>t.perm==="accounts"?canAcc():t.perm==="payrollEntry"?payCanEntry():t.key==="store"?(can("store")||can("storeMould")):can(t.perm));
   // ── TAB GROUPS (sirf navigation grouping; tabs ka kaam same hai) ──
   const TAB_GROUPS=[
     {k:"packingDept",label:"📦 PACKING DEPT",keys:["packing","pendingStock","stockSummary","planner","mouldPlanner"]},
@@ -2954,16 +2955,16 @@ function storePoHtml(){
   const cnt={open:0,partial:0,complete:0,closed:0};pos.forEach(x=>cnt[x.st]++);
   if(f.status)pos=pos.filter(x=>x.st===f.status);
   if(f.q){const q=f.q.toLowerCase();pos=pos.filter(x=>(x.po.poNo+" "+x.po.party+" "+(x.po.items||[]).map(i=>i.name).join(" ")).toLowerCase().includes(q));}
-  const rows=pos.map(({po,st})=>{
+  const _poF=!!(f.status||f.q);const rows=stRows(pos.map(({po,st})=>{
     const ls=spoLines(po),pend=ls.filter(l=>l.pen.q>0||l.pen.k>0||l.pen.p>0);
     const det=ls.map(l=>`<div style="font-size:12px;margin-bottom:2px"><b>${esc(l.name)}</b> — Order ${spoFmt(l.name,l.ord)} · Aaya <span style="color:#2e7d32">${spoFmt(l.name,l.rec)}</span> · Baki <b style="color:${(l.pen.q||l.pen.k||l.pen.p)?"#c62828":"#2e7d32"}">${spoFmt(l.name,l.pen)}</b></div>`).join("");
     const ov=po.expected&&st!=="complete"&&st!=="closed"&&po.expected<todayStr();
     return`<tr><td><b>${esc(po.poNo)}</b></td><td>${spoD(po.date)}</td><td>${esc(po.party||"")}</td><td>${det}</td><td>${po.expected?spoD(po.expected):"—"}${ov?'<div style="font-size:11px;color:#c62828;font-weight:700">⏰ Late</div>':""}</td><td><span class="badge" style="background:${SPO_ST[st][1]};color:#fff">${SPO_ST[st][0]}</span>${po.closed&&po.closedReason?`<div style="font-size:11px;color:#777">${esc(po.closedReason)}</div>`:""}</td><td style="white-space:nowrap"><button class="btn btn-sm" style="background:#1565c0;color:#fff" onclick="App.spoView('${po.id}')">👁️ View</button> <button class="btn btn-sm" style="background:#6a1b9a;color:#fff" onclick="App.spoPrint('${po.id}')">🖨️</button> <button class="btn btn-sm btn-secondary" onclick="App.spoEdit('${po.id}')">✏️</button> <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.spoToggleClose('${po.id}')">${po.closed?"↩️ Reopen":"⛔ Close"}</button> <button class="btn btn-sm btn-danger" onclick="App.spoDelete('${po.id}')">🗑️</button></td></tr>`;
-  }).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:14px">Koi PO nahi mila</td></tr>`;
+  }),_poF)||`<tr><td colspan="7" style="text-align:center;color:#999;padding:14px">Koi PO nahi mila</td></tr>`;
   const chip=(k,l)=>`<button class="btn btn-sm ${f.status===k?"btn-primary":"btn-secondary"}" onclick="App.spoSetFilter('${k}')">${l}${k?" "+cnt[k]:""}</button>`;
   const list=`<div class="card" style="margin-top:14px"><div style="font-weight:800;color:#1a237e;font-size:15px;margin-bottom:8px">📑 Purchase Orders — aaya / baki</div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">${chip("","Sab")}${chip("open","🟡 Open")}${chip("partial","🟠 Partial")}${chip("complete","🟢 Complete")}${chip("closed","⚫ Closed")}<input class="inp" placeholder="🔍 PO / Party / Item" value="${esc(f.q)}" style="width:200px;margin:0 0 0 auto" oninput="App.spoSetSearch(this.value)"></div>
-    <div class="table-wrap"><table><thead><tr style="background:#37474f;color:#fff"><th>PO No</th><th>Date</th><th>Party</th><th>Item-wise: Order · Aaya · Baki</th><th>Expected</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="table-wrap"><table><thead><tr style="background:#37474f;color:#fff"><th>PO No</th><th>Date</th><th>Party</th><th>Item-wise: Order · Aaya · Baki</th><th>Expected</th><th>Status</th><th>Action</th></tr></thead><tbody>${rows}</tbody></table></div>${stBar(pos.length,_poF)}
     <div style="font-size:11px;color:#888;margin-top:6px">💡 GRN banate waqt "PO / Indent Ref" me yahi PO No. daalo, to wo GRN is PO ke against ginti hoga. PO No. na daalo to GRN pehle jaisa hi chalega.</div></div>`;
   return modeBar+form+list;
 }
@@ -3166,19 +3167,19 @@ function storeSmdHtml(){
   const f=temp.smdF||{status:"",q:"",party:""};
   const parties=[...new Set(all.map(function(m){return smdWhere(m);}).filter(function(w){return w.out;}).map(function(w){return w.party;}))].sort();
   const addForm=ro?"":'<div class="card"><div class="card-title">➕ Naya Mould</div><div class="card-body"><div class="grid2"><div><label class="lbl">Mould No. (auto)</label><input class="inp" value="'+esc(smdNextNo())+'" readonly style="background:#f5f5f5;font-weight:800"></div><div><label class="lbl">Mould ka naam / kis product ka *</label><input class="inp" id="mdName" placeholder="jaise: ONE PLUS JAR 500 mould"></div><div><label class="lbl">Mould par likha number / code (optional)</label><input class="inp" id="mdOwn" placeholder="jo mould par khuda ho"></div><div><label class="lbl">Cavity (optional)</label><input class="inp" id="mdCav" type="number" min="0" placeholder="jaise 4"></div><div style="grid-column:1/-1"><label class="lbl">Remark (optional)</label><input class="inp" id="mdRemark"></div></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn btn-primary" onclick="App.smdSave()">💾 Mould Save</button><button class="btn btn-secondary" onclick="document.getElementById(\'mdBulkBox\').style.display=document.getElementById(\'mdBulkBox\').style.display===\'none\'?\'block\':\'none\'">📋 Purane moulds ek saath jodo</button></div><div id="mdBulkBox" style="display:none;margin-top:10px"><label class="lbl">Har line me ek mould ka naam (har ek ko apne aap MLD number milega)</label><textarea class="inp" id="mdBulk" rows="6" placeholder="Mould 1 ka naam&#10;Mould 2 ka naam&#10;..."></textarea><button class="btn btn-success" style="margin-top:6px" onclick="App.smdBulkSave()">➕ Sab add karo</button></div></div></div>';
-  const rows=smdRowsData().map(function(x){
+  const _mdl=smdRowsData(),_mdF=!!(f.status||f.q||f.party);const rows=stRows(_mdl.map(function(x){
     const m=x.m,w=x.w,st=x.st;
     const where=st==="scrap"?'<span class="badge" style="background:#546e7a">⚫ Scrap</span>':(st==="out"?'<span class="badge" style="background:#e65100">📤 Bahar</span> <b>'+esc(w.party)+'</b><div style="font-size:11px;color:#666">'+esc(w.gpNo)+' · '+esc(fmtDate(w.date))+(w.expected?' · expected '+esc(fmtDate(w.expected)):"")+(w.purpose?'<br>'+esc(w.purpose):"")+'</div>':'<span class="badge" style="background:#2e7d32">🏠 Ghar par</span>');
     const late=(st==="out"&&w.expected&&w.expected<todayStr())?' <span style="color:#c62828;font-weight:700;font-size:11px">⏰ late</span>':"";
-    const act='<button class="btn btn-sm btn-secondary" onclick="App.smdHistoryView(\''+m.id+'\')">📜</button>'+(ro?"":' <button class="btn btn-sm btn-secondary" onclick="App.smdEdit(\''+m.id+'\')">✏️</button>'+(st==="in"?' <button class="btn btn-sm" style="background:#bf360c;color:#fff" onclick="App.smdSend(\''+m.id+'\')">📤 Bhejo</button>':"")+(st!=="out"?' <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.smdToggleScrap(\''+m.id+'\')">'+(m.scrap?"↩️ Wapas chalu":"⚫ Scrap")+'</button>':""));
+    const act='<button class="btn btn-sm btn-secondary" onclick="App.smdHistoryView(\''+m.id+'\')">📜</button>'+(ro?"":' <button class="btn btn-sm btn-secondary" onclick="App.smdEdit(\''+m.id+'\')">✏️</button>'+(st==="in"&&can("store")?' <button class="btn btn-sm" style="background:#bf360c;color:#fff" onclick="App.smdSend(\''+m.id+'\')">📤 Bhejo</button>':"")+(st!=="out"?' <button class="btn btn-sm" style="background:#757575;color:#fff" onclick="App.smdToggleScrap(\''+m.id+'\')">'+(m.scrap?"↩️ Wapas chalu":"⚫ Scrap")+'</button>':""));
     return'<tr style="'+(st==="scrap"?"opacity:.55":"")+'"><td><b>'+esc(m.mouldNo)+'</b></td><td><b>'+esc(m.name)+'</b>'+(m.ownNo?'<div style="font-size:11px;color:#666">Mould par: '+esc(m.ownNo)+'</div>':"")+(m.remark?'<div style="font-size:11px;color:#888">'+esc(m.remark)+'</div>':"")+'</td><td>'+(m.cavities?esc(m.cavities):"—")+'</td><td>'+where+late+'</td><td>'+(st==="out"?w.days+' din':"—")+'</td><td style="white-space:nowrap">'+act+'</td></tr>';
-  }).join("")||'<tr><td colspan="6" style="text-align:center;color:#999;padding:18px">Koi mould nahi mila</td></tr>';
-  const list='<div class="card"><div class="card-title">🛠️ Mould List (A → Z)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Status</label><select class="inp" style="margin:0;width:170px" onchange="App.smdSetFilter(\'status\',this.value)"><option value="">Sab</option><option value="in" '+(f.status==="in"?"selected":"")+'>🏠 Ghar par</option><option value="out" '+(f.status==="out"?"selected":"")+'>📤 Bahar</option><option value="scrap" '+(f.status==="scrap"?"selected":"")+'>⚫ Scrap</option></select></div><div><label class="lbl">Kis party ke paas</label><select class="inp" style="margin:0;width:200px" onchange="App.smdSetFilter(\'party\',this.value)"><option value="">Sab</option>'+parties.map(function(p){return'<option value="'+esc(p)+'" '+(f.party===p?"selected":"")+'>'+esc(p)+'</option>';}).join("")+'</select></div><div><label class="lbl">Search</label><input class="inp" id="mdSearch" value="'+esc(f.q)+'" placeholder="Mould no / naam / party" style="margin:0;width:200px" oninput="App.smdSetSearch(this.value)"></div><button class="btn btn-success" onclick="App.smdExcel()">📥 Excel</button><button class="btn btn-primary" onclick="App.smdPrint(0)">🖨️ A–Z List Print</button><button class="btn" style="background:#e65100;color:#fff" onclick="App.smdPrint(1)">📤 Bahar wale (party-wise) Print</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Mould No</th><th>Naam</th><th>Cavity</th><th>Abhi kahan hai</th><th>Bahar</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></div></div>';
-  return(typeof roBanner==="function"?roBanner():"")+bar+cards+addForm+list;
+  }),_mdF)||'<tr><td colspan="6" style="text-align:center;color:#999;padding:18px">Koi mould nahi mila</td></tr>';
+  const list='<div class="card"><div class="card-title">🛠️ Mould List (A → Z)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px"><div><label class="lbl">Status</label><select class="inp" style="margin:0;width:170px" onchange="App.smdSetFilter(\'status\',this.value)"><option value="">Sab</option><option value="in" '+(f.status==="in"?"selected":"")+'>🏠 Ghar par</option><option value="out" '+(f.status==="out"?"selected":"")+'>📤 Bahar</option><option value="scrap" '+(f.status==="scrap"?"selected":"")+'>⚫ Scrap</option></select></div><div><label class="lbl">Kis party ke paas</label><select class="inp" style="margin:0;width:200px" onchange="App.smdSetFilter(\'party\',this.value)"><option value="">Sab</option>'+parties.map(function(p){return'<option value="'+esc(p)+'" '+(f.party===p?"selected":"")+'>'+esc(p)+'</option>';}).join("")+'</select></div><div><label class="lbl">Search</label><input class="inp" id="mdSearch" value="'+esc(f.q)+'" placeholder="Mould no / naam / party" style="margin:0;width:200px" oninput="App.smdSetSearch(this.value)"></div><button class="btn btn-success" onclick="App.smdExcel()">📥 Excel</button><button class="btn btn-primary" onclick="App.smdPrint(0)">🖨️ A–Z List Print</button><button class="btn" style="background:#e65100;color:#fff" onclick="App.smdPrint(1)">📤 Bahar wale (party-wise) Print</button></div><div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Mould No</th><th>Naam</th><th>Cavity</th><th>Abhi kahan hai</th><th>Bahar</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div>'+stBar(_mdl.length,_mdF)+'</div></div>';
+  return(typeof roBanner==="function"?roBanner():"")+(can("store")?bar:"")+cards+addForm+list;
 }
 const StoreMouldApp={
   smdSave(){
-    if(denyAction("store"))return;
+    if(denyAction("storeMould"))return;
     const g=function(id){return((document.getElementById(id)||{}).value||"").trim();};
     const name=g("mdName").replace(/\s+/g," ");if(!name){alert("Mould ka naam likho");return;}
     if(!state.storeMoulds)state.storeMoulds=[];
@@ -3188,7 +3189,7 @@ const StoreMouldApp={
     alert("✅ "+m.mouldNo+" bana: "+m.name);renderTabContent();
   },
   smdBulkSave(){
-    if(denyAction("store"))return;
+    if(denyAction("storeMould"))return;
     const lines=String((document.getElementById("mdBulk")||{}).value||"").split(/\r?\n/).map(function(x){return x.trim().replace(/\s+/g," ");}).filter(Boolean);
     if(!lines.length){alert("Kam se kam ek naam likho");return;}
     if(!confirm(lines.length+" naye mould add karne hain? Har ek ko apne aap MLD number milega."))return;
@@ -3198,7 +3199,7 @@ const StoreMouldApp={
     renderTabContent();
   },
   smdEdit(id){
-    if(denyAction("store"))return;
+    if(denyAction("storeMould"))return;
     const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
     const nm=prompt("Mould ka naam ("+m.mouldNo+"):",m.name);if(nm===null)return;
     if(!nm.trim()){alert("Naam khali nahi ho sakta");return;}
@@ -3209,7 +3210,7 @@ const StoreMouldApp={
     persist("store_moulds",state.storeMoulds);renderTabContent();
   },
   smdToggleScrap(id){
-    if(denyAction("store"))return;
+    if(denyAction("storeMould"))return;
     const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
     if(smdWhere(m).out){alert("Ye mould abhi bahar hai — pehle wapas lo.");return;}
     if(!m.scrap&&!confirm(m.mouldNo+" ko Scrap / Band karna hai? (Number kisi aur ko nahi milega, list me dikhta rahega)"))return;
@@ -3218,6 +3219,7 @@ const StoreMouldApp={
     renderTabContent();
   },
   smdSend(id){
+    if(!can("store")){alert("🔒 Mould bhejne ke liye Gate Pass (Store) ki permission chahiye.");return;}
     const m=(state.storeMoulds||[]).find(function(x){return String(x.id)===String(id);});if(!m)return;
     if(m.scrap||smdWhere(m).out){alert("Ye mould abhi nahi bheja ja sakta.");return;}
     temp.sgpType="returnable";temp.sgpItems=temp.sgpItems||[];
@@ -3262,6 +3264,39 @@ const StoreMouldApp={
     }
     w.document.write('<!DOCTYPE html><html><head><title>Mould '+(outOnly?"Bahar":"List")+'</title><style>@page{size:A4;margin:10mm}@media print{.np{display:none!important}}body{font-family:Arial;padding:14px}h2{text-align:center;color:#bf360c;margin:0}.sub{text-align:center;font-size:13px;color:#555;margin:4px 0 10px}table{width:100%;border-collapse:collapse;margin-bottom:8px}th,td{border:1px solid #444;padding:4px 7px;font-size:12px}th{background:#eee}.btn{padding:8px 20px;background:#bf360c;color:#fff;border:none;border-radius:4px;cursor:pointer}</style></head><body><div class="np" style="text-align:center"><button class="btn" onclick="window.print()">🖨️ Print</button></div><h2>Jimit Pet LLP — '+(outOnly?"Bahar wale Mould (Party-wise)":"Mould List (A → Z)")+'</h2><div class="sub">'+esc(fmtDate(todayStr()))+' · Kul chalu: '+(cnt.in+cnt.out)+' · Ghar par: '+cnt.in+' · Bahar: '+cnt.out+(cnt.scrap?' · Scrap: '+cnt.scrap:"")+'</div>'+body+'</body></html>');
     w.document.close();
+  }
+};
+
+// ══════════ ⬇️ Store lists: neeche sirf latest 5 dikhao, "More" / "All" se baaki kholo (list dobara draw nahi hoti) ══════════
+function stHideRow(h){
+  const i=h.indexOf(">");if(i<0||h.slice(0,3)!=="<tr")return h;
+  let t=h.slice(0,i);
+  if(/style="/.test(t))t=t.replace('style="','style="display:none;');else t+=' style="display:none"';
+  t=t.replace("<tr",'<tr data-stx="1"');
+  return t+h.slice(i);
+}
+function stRows(arr,forceAll,n){n=n||5;return forceAll?arr.join(""):arr.map(function(h,i){return i<n?h:stHideRow(h);}).join("");}
+function stBar(total,forceAll,n){
+  n=n||5;if(forceAll||total<=n)return"";
+  return'<div class="stbar" data-total="'+total+'" style="display:flex;gap:8px;align-items:center;justify-content:center;margin:8px 0;flex-wrap:wrap"><span class="stinfo" style="font-size:11px;color:#777">'+n+' / '+total+' dikh rahe</span><button class="btn btn-sm btn-secondary" onclick="App.stMore(this)">⬇️ More</button><button class="btn btn-sm btn-secondary" onclick="App.stAll(this)">All</button></div>';
+}
+const StBarApp={
+  stMore(btn){
+    const bar=btn.closest(".stbar"),card=bar.closest(".card")||document;
+    const hid=Array.prototype.filter.call(card.querySelectorAll("tr[data-stx]"),function(r){return r.style.display==="none";});
+    hid.slice(0,10).forEach(function(r){r.style.display="";});
+    App._stBarUpdate(bar,card);
+  },
+  stAll(btn){
+    const bar=btn.closest(".stbar"),card=bar.closest(".card")||document;
+    Array.prototype.forEach.call(card.querySelectorAll("tr[data-stx]"),function(r){r.style.display="";});
+    App._stBarUpdate(bar,card);
+  },
+  _stBarUpdate(bar,card){
+    const total=Number(bar.getAttribute("data-total"))||0;
+    const hidden=Array.prototype.filter.call(card.querySelectorAll("tr[data-stx]"),function(r){return r.style.display==="none";}).length;
+    const info=bar.querySelector(".stinfo");if(info)info.textContent=(total-hidden)+" / "+total+" dikh rahe";
+    if(!hidden)Array.prototype.forEach.call(bar.querySelectorAll("button"),function(b){b.style.display="none";});
   }
 };
 function plannerRecompute(mt,skipExtra){
@@ -3990,7 +4025,7 @@ function renderStoreTab(){
   const partyFilter=temp.grnPartyFilter||"";
   const _gAll=grnHistoryList(),grnTotal=_gAll.length;let histList=_gAll.slice(0,300);
   const kindMeta={purchase:{badge:"#1565c0",label:"📥 GRN"},return:{badge:"#6a1b9a",label:"↩️ Return"},internal_issue:{badge:"#e65100",label:"➡️ Internal Issue"},internal_receive:{badge:"#00838f",label:"⬅️ Internal Receive"}};
-  const historyRows=histList.map(g=>{const km=kindMeta[g.kind]||{badge:"#555",label:g.kind};const ref=g.kind==="purchase"?((esc(g.supplier)||"—")+(g.billNo?" | Bill: "+esc(g.billNo):"")+(g.vehicleNo?" | Veh: "+esc(g.vehicleNo):"")+(g.poRef?" | PO: "+esc(g.poRef):"")):g.kind==="return"?esc(g.programNo)||"—":`${esc(g.challanNo)||"—"}${g.party?` (${esc(g.party)})`:""}`;return`<tr><td><span class="badge" style="background:${km.badge}">${km.label}</span></td><td><b>${esc(g.grnNo)}</b></td><td>${esc(fmtDate(g.date))}</td><td>${ref}</td><td>${(g.items||[]).map(i=>`${esc(i.name)}(${esc(fmtQ(i))})`).join(", ")}</td><td><span style="font-size:11px;color:#1565c0;font-weight:600">${esc(g.savedBy||"—")}</span></td><td><button class="btn btn-sm btn-success" onclick="App.printGrn(${g.id})">🖨️</button> ${isAdminU()?`<button class="btn btn-sm btn-danger" onclick="App.deleteGrn(${g.id})">Del</button>`:""}</td></tr>`;}).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:24px">Koi entry nahi hui abhi</td></tr>`;
+  const _grnF=!!(temp.grnPartyFilter||temp.grnFrom||temp.grnTo||(temp.grnSearch||"").trim());const historyRows=stRows(histList.map(g=>{const km=kindMeta[g.kind]||{badge:"#555",label:g.kind};const ref=g.kind==="purchase"?((esc(g.supplier)||"—")+(g.billNo?" | Bill: "+esc(g.billNo):"")+(g.vehicleNo?" | Veh: "+esc(g.vehicleNo):"")+(g.poRef?" | PO: "+esc(g.poRef):"")):g.kind==="return"?esc(g.programNo)||"—":`${esc(g.challanNo)||"—"}${g.party?` (${esc(g.party)})`:""}`;return`<tr><td><span class="badge" style="background:${km.badge}">${km.label}</span></td><td><b>${esc(g.grnNo)}</b></td><td>${esc(fmtDate(g.date))}</td><td>${ref}</td><td>${(g.items||[]).map(i=>`${esc(i.name)}(${esc(fmtQ(i))})`).join(", ")}</td><td><span style="font-size:11px;color:#1565c0;font-weight:600">${esc(g.savedBy||"—")}</span></td><td><button class="btn btn-sm btn-success" onclick="App.printGrn(${g.id})">🖨️</button> ${isAdminU()?`<button class="btn btn-sm btn-danger" onclick="App.deleteGrn(${g.id})">Del</button>`:""}</td></tr>`;}),_grnF)||`<tr><td colspan="7" style="text-align:center;color:#999;padding:24px">Koi entry nahi hui abhi</td></tr>`;
   const modeTitle=mode==="purchase"?"📥 New GRN (Stock In — Purchase)":mode==="return"?"↩️ Return from Plant (Stock In)":internalType==="issue"?"➡️ Internal Issue (Stock Out)":"⬅️ Internal Receive (Stock In)";
   return`${roBanner()}<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="App.openStoreItemModal()">📋 Store Item Master (${storeItemCount()})</button></div>
   <div class="card"><div class="card-title">${modeTitle}</div><div class="card-body">
@@ -4016,10 +4051,10 @@ function renderStoreTab(){
     </div>
     <div style="display:flex;gap:10px;margin-top:16px">${!isRO()?`<button class="btn btn-primary" onclick="App.saveGrn()">💾 ${mode==="purchase"?"Save GRN":mode==="return"?"Save Return":internalType==="issue"?"Save Internal Issue":"Save Internal Receive"}</button>`:""}${temp.grnItems.length?`<button class="btn btn-secondary" onclick="App.clearGrnForm()">🗑️ Clear</button>`:""}</div>
   </div></div>
-  <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span>📋 GRN / Return History</span><div style="display:flex;gap:6px;align-items:center"><input type="date" class="inp" title="Date From" value="${esc(temp.grnFrom||"")}" style="margin-bottom:0;width:140px" onchange="App.setGrnFilter('grnFrom',this.value)"><input type="date" class="inp" title="Date To" value="${esc(temp.grnTo||"")}" style="margin-bottom:0;width:140px" onchange="App.setGrnFilter('grnTo',this.value)"><input class="inp" id="grnSearchInput" placeholder="🔍 GRN no / item / bill..." value="${esc(temp.grnSearch||"")}" style="margin-bottom:0;width:170px" oninput="App.onGrnSearch(this.value)">${(temp.grnFrom||temp.grnTo||temp.grnSearch||temp.grnPartyFilter)?`<button class="btn btn-sm btn-secondary" onclick="App.clearGrnFilters()">Clear</button>`:""}${reportBtns("grn")}<button class="btn" style="background:#6a1b9a;color:#fff" onclick="App.openPurchaseReport()">💰 Purchase Report</button><span style="font-size:12px;color:#fff;font-weight:400">Party:</span><select class="inp" style="margin-bottom:0;width:200px" onchange="App.filterGrnByParty(this.value)"><option value="">All Suppliers</option>${suppliers.map(s=>`<option value="${esc(s)}" ${partyFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select></div></div><div class="card-body" style="overflow-x:auto"><div style="max-height:600px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#1a237e;color:#fff;position:sticky;top:0;z-index:10"><th>Type</th><th>No.</th><th>Date</th><th>Supplier/Program</th><th>Items</th><th>By</th><th>Actions</th></tr></thead><tbody>${historyRows}</tbody></table></div>${grnTotal>300?`<div style="font-size:11px;color:#888;margin-top:6px">Sirf latest 300 entries dikhayi ja rahi hain (total ${grnTotal}). Poori list Excel/PDF me aayegi.</div>`:""}</div></div>`;
+  <div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span>📋 GRN / Return History</span><div style="display:flex;gap:6px;align-items:center"><input type="date" class="inp" title="Date From" value="${esc(temp.grnFrom||"")}" style="margin-bottom:0;width:140px" onchange="App.setGrnFilter('grnFrom',this.value)"><input type="date" class="inp" title="Date To" value="${esc(temp.grnTo||"")}" style="margin-bottom:0;width:140px" onchange="App.setGrnFilter('grnTo',this.value)"><input class="inp" id="grnSearchInput" placeholder="🔍 GRN no / item / bill..." value="${esc(temp.grnSearch||"")}" style="margin-bottom:0;width:170px" oninput="App.onGrnSearch(this.value)">${(temp.grnFrom||temp.grnTo||temp.grnSearch||temp.grnPartyFilter)?`<button class="btn btn-sm btn-secondary" onclick="App.clearGrnFilters()">Clear</button>`:""}${reportBtns("grn")}<button class="btn" style="background:#6a1b9a;color:#fff" onclick="App.openPurchaseReport()">💰 Purchase Report</button><span style="font-size:12px;color:#fff;font-weight:400">Party:</span><select class="inp" style="margin-bottom:0;width:200px" onchange="App.filterGrnByParty(this.value)"><option value="">All Suppliers</option>${suppliers.map(s=>`<option value="${esc(s)}" ${partyFilter===s?"selected":""}>${esc(s)}</option>`).join("")}</select></div></div><div class="card-body" style="overflow-x:auto"><div style="max-height:600px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#1a237e;color:#fff;position:sticky;top:0;z-index:10"><th>Type</th><th>No.</th><th>Date</th><th>Supplier/Program</th><th>Items</th><th>By</th><th>Actions</th></tr></thead><tbody>${historyRows}</tbody></table></div>${stBar(histList.length,_grnF)}${grnTotal>300?`<div style="font-size:11px;color:#888;margin-top:6px">Sirf latest 300 entries dikhayi ja rahi hain (total ${grnTotal}). Poori list Excel/PDF me aayegi.</div>`:""}</div></div>`;
 }
 const StoreApp={
-  setGrnMode(m){if(m==="return")m="purchase";temp.grnMode=m;temp.grnItems=[];renderTabContent();},
+  setGrnMode(m){if(m==="return")m="purchase";if(m!=="mould"&&!can("store")){alert("🔒 Aapko sirf Mould Register ki permission hai.");return;}temp.grnMode=m;temp.grnItems=[];renderTabContent();},
   setInternalType(t){temp.internalType=t;renderTabContent();},
   addGrnItem(){if(denyAction("store"))return;const _rn=resolveItemName(document.getElementById("grnItemName").value);if(_rn===null)return;const name=_rn;if(!name){alert("Item Name required");return;}const qty=Number((document.getElementById("grnItemQty")||{}).value)||0;const unit=(document.getElementById("grnItemUnit")||{}).value||"Pcs";const location=document.getElementById("grnItemLocation").value.trim();if(qty<0||isNaN(qty)){alert("Qty minus ya galat nahi ho sakti");return;}if(!(qty>0)){alert("Qty daalo aur Unit chuno");return;}const ln=qtyUnitLine(name,qty,unit,{location,rate:Number((document.getElementById("grnItemRate")||{}).value)||0});if(!ln)return;if(!temp.grnItems)temp.grnItems=[];temp.grnItems.push(ln);["grnItemName","grnItemQty","grnItemLocation"].forEach(id=>{const e=document.getElementById(id);if(e)e.value="";});renderTabContent();setTimeout(()=>document.getElementById("grnItemName")?.focus(),0);},
   unitSuggest(nameId,unitId,hintId,quiet){
@@ -8831,6 +8866,7 @@ Object.assign(App,SpoApp);
 Object.assign(App,LoginUnlockApp);
 Object.assign(App,PayPfApp);
 Object.assign(App,StoreMouldApp);
+Object.assign(App,StBarApp);
 Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
 function getMinStock(name){const it=(state.storeItems||[]).find(i=>i.name===name&&Number(i.minStock)>0);return it?Number(it.minStock):10;}
@@ -11754,7 +11790,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261214-3";
+const APP_BUILD="20261215-2";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
