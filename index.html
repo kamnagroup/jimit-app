@@ -112,46 +112,86 @@ table.tbl tbody tr:nth-child(even) { background:#f5f5f5; }
 #introSplash .o1{width:320px;height:320px;background:#29b6f6;left:-80px;top:-60px}
 #introSplash .o2{width:360px;height:360px;background:#7e57c2;right:-100px;bottom:-80px;animation-delay:-3s}
 @keyframes ispOrb{to{transform:translate(40px,30px) scale(1.15)}}
-#introSplash .isp-shapes{position:relative;display:flex;gap:26px;align-items:flex-end;margin-bottom:28px}
-#introSplash .isp-shapes svg{width:58px;height:auto;overflow:visible;animation:ispFloat 3s ease-in-out 2.4s infinite alternate}
-#introSplash .isp-shapes svg:nth-child(2){animation-delay:2.7s}
-#introSplash .isp-shapes svg:nth-child(3){animation-delay:3s}
-@keyframes ispFloat{to{transform:translateY(-10px)}}
-#introSplash .ln{fill:rgba(255,255,255,0);stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:ispDraw 1.4s ease forwards,ispFill .9s ease 1.3s forwards}
-#introSplash svg:nth-child(2) .ln{animation-delay:.3s,1.6s}
-#introSplash svg:nth-child(3) .ln{animation-delay:.6s,1.9s}
-@keyframes ispDraw{to{stroke-dashoffset:0}}
-@keyframes ispFill{to{fill:rgba(129,212,250,.38)}}
+#introSplash .isp-anim{z-index:2}
+#introSplash .isp-cfw{position:absolute;inset:0;z-index:1;pointer-events:none;overflow:hidden}
+#introSplash .isp-cf{position:absolute;bottom:-24px;border-radius:50%;opacity:0;animation:ispCf linear infinite}
+@keyframes ispCf{0%{transform:translateY(0) scale(.6);opacity:0}12%{opacity:.85}100%{transform:translateY(-115vh) scale(1.1);opacity:0}}
+#introSplash .isp-shapes{position:relative;display:flex;gap:clamp(6px,2vw,22px);align-items:flex-end;justify-content:center;margin-bottom:26px;max-width:100%}
+#introSplash .it{opacity:0;animation:ispDrop .95s cubic-bezier(.3,1.4,.5,1) forwards;animation-delay:var(--d)}
+#introSplash .it svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 8px 10px rgba(0,0,0,.35));animation:ispBob 2.6s ease-in-out infinite alternate,ispHue 10s ease-in-out infinite;animation-delay:calc(var(--d) + 1s),0s}
+#introSplash .jb{width:clamp(46px,11vw,100px)}
+#introSplash .jb.sm{width:clamp(38px,8.5vw,78px)}
+#introSplash .lb{width:clamp(62px,16vw,136px)}
+#introSplash .bt{width:clamp(26px,6.2vw,54px)}
+@keyframes ispDrop{0%{opacity:0;transform:translateY(-170px) scale(.6) rotate(-14deg)}60%{opacity:1;transform:translateY(12px) scale(1.06) rotate(3deg)}100%{opacity:1;transform:none}}
+@keyframes ispBob{to{transform:translateY(-12px) rotate(2deg)}}
+@keyframes ispHue{0%,100%{filter:drop-shadow(0 8px 10px rgba(0,0,0,.35)) hue-rotate(0deg)}50%{filter:drop-shadow(0 8px 10px rgba(0,0,0,.35)) hue-rotate(40deg)}}
 #introSplash h1{position:relative;margin:0;font-size:clamp(28px,7.5vw,56px);letter-spacing:.14em;font-weight:800;white-space:nowrap}
-#introSplash h1 span{display:inline-block;opacity:0;transform:translateY(24px);animation:ispUp .6s ease forwards;animation-delay:calc(1.7s + var(--i)*.07s)}
+#introSplash h1 span{display:inline-block;opacity:0;transform:translateY(24px);animation:ispUp .6s ease forwards;animation-delay:calc(2.5s + var(--i)*.07s)}
 @keyframes ispUp{to{opacity:1;transform:none}}
-#introSplash .isp-line{height:3px;width:0;margin:14px auto 12px;background:linear-gradient(90deg,transparent,#81d4fa,transparent);animation:ispLine 1s ease 2.9s forwards}
+#introSplash .isp-line{height:3px;width:0;margin:14px auto 12px;background:linear-gradient(90deg,transparent,#81d4fa,transparent);animation:ispLine 1s ease 3.7s forwards}
 @keyframes ispLine{to{width:min(320px,70vw)}}
-#introSplash .isp-tag{font-size:clamp(12px,3.2vw,16px);letter-spacing:.28em;text-transform:uppercase;opacity:0;animation:ispFade .8s ease 3.2s forwards}
+#introSplash .isp-tag{font-size:clamp(12px,3.2vw,16px);letter-spacing:.28em;text-transform:uppercase;opacity:0;animation:ispFade .8s ease 4s forwards}
 @keyframes ispFade{to{opacity:.9}}
-#introSplash .isp-foot{position:absolute;left:0;right:0;bottom:26px;text-align:center;opacity:0;animation:ispFade .9s ease 3.4s forwards;z-index:3}
+#introSplash .isp-foot{position:absolute;left:0;right:0;bottom:26px;text-align:center;opacity:0;animation:ispFade .9s ease 4.2s forwards;z-index:3}
 #introSplash .isp-foot small{display:block;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
 #introSplash .isp-foot b{font-size:clamp(16px,4.4vw,22px);letter-spacing:.22em}
-#introSplash .isp-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:#81d4fa;animation:ispBar 5s linear forwards;z-index:3}
+#introSplash .isp-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:#81d4fa;animation:ispBar 7s linear forwards;z-index:3}
 @keyframes ispBar{to{width:100%}}
 #introSplash .isp-skip{position:absolute;top:14px;right:14px;z-index:4;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer}
 #introSplash video{display:none}
 #introSplash.has-video video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
 #introSplash.has-video .isp-anim{display:none}
-#introSplash.has-video .isp-bar{display:none}
+#introSplash.has-video .isp-bar,#introSplash.has-video .isp-cfw{display:none}
 #introSplash.has-video .isp-foot{opacity:1;animation:none;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+@media (max-width:480px){#introSplash .isp-tag{letter-spacing:.1em;font-size:11px}}
 @media (prefers-reduced-motion:reduce){#introSplash *{animation-duration:.01s!important;animation-delay:0s!important}}
 </style>
 </head>
 <body>
 <div id="introSplash">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <linearGradient id="steelG" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8f9194"/><stop offset=".3" stop-color="#f4f5f6"/><stop offset=".55" stop-color="#bfc1c4"/><stop offset=".78" stop-color="#fafafa"/><stop offset="1" stop-color="#8a8c8f"/></linearGradient>
+  <linearGradient id="steelV" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#f3f4f5"/><stop offset="1" stop-color="#a9acaf"/></linearGradient>
+  <symbol id="pJar" viewBox="0 0 100 130">
+    <rect x="14" y="30" width="72" height="94" rx="16" style="fill:rgba(255,255,255,.18);stroke:rgba(255,255,255,.8);stroke-width:2.5"/>
+    <g style="fill:var(--c)"><circle cx="34" cy="98" r="9"/><circle cx="54" cy="92" r="10"/><circle cx="70" cy="100" r="9"/><circle cx="46" cy="109" r="9"/><circle cx="64" cy="113" r="8"/><circle cx="28" cy="111" r="7"/></g>
+    <g style="fill:#fff;opacity:.45"><circle cx="31" cy="95" r="3"/><circle cx="51" cy="89" r="3"/><circle cx="67" cy="97" r="3"/></g>
+    <rect x="21" y="40" width="6" height="50" rx="3" style="fill:#fff;opacity:.5"/>
+    <rect x="8" y="6" width="84" height="28" rx="8" style="fill:url(#steelG)"/>
+    <rect x="8" y="27" width="84" height="7" rx="3.5" style="fill:#6f7174;opacity:.45"/>
+  </symbol>
+  <symbol id="pLunch" viewBox="0 0 140 100">
+    <rect x="18" y="6" width="104" height="46" rx="13" transform="rotate(-6 70 30)" style="fill:var(--c)"/>
+    <g transform="rotate(-6 70 30)" style="fill:#fff;opacity:.85"><rect x="34" y="20" width="72" height="16" rx="8"/></g>
+    <g transform="rotate(-6 70 30)" style="fill:var(--c2);opacity:.9"><circle cx="48" cy="28" r="4.5"/><circle cx="70" cy="28" r="4.5"/><circle cx="92" cy="28" r="4.5"/></g>
+    <rect x="6" y="46" width="108" height="48" rx="11" style="fill:url(#steelV)"/>
+    <rect x="14" y="53" width="92" height="31" rx="7" style="fill:#d5d8da"/>
+    <g style="fill:none;stroke:#fff;stroke-width:2;opacity:.8;stroke-linecap:round"><path d="M24 60v18M40 60v18M56 60v18M72 60v18M88 60v18"/></g>
+    <rect x="98" y="58" width="36" height="36" rx="7" style="fill:url(#steelG)"/>
+    <ellipse cx="116" cy="58" rx="18" ry="6.5" style="fill:var(--c2)"/>
+    <ellipse cx="116" cy="56" rx="12" ry="3.2" style="fill:#fff;opacity:.5"/>
+  </symbol>
+  <symbol id="pBottle" viewBox="0 0 60 140">
+    <rect x="17" y="2" width="26" height="17" rx="5" style="fill:var(--c2)"/>
+    <rect x="21" y="19" width="18" height="10" rx="2" style="fill:#e8eaec"/>
+    <path d="M12 36Q12 28 21 28H39Q48 28 48 36V122Q48 134 36 134H24Q12 134 12 122Z" style="fill:var(--c)"/>
+    <rect x="12" y="66" width="36" height="28" style="fill:#fff;opacity:.9"/>
+    <circle cx="30" cy="80" r="7" style="fill:var(--c2)"/>
+    <rect x="18" y="38" width="5" height="82" rx="2.5" style="fill:#fff;opacity:.5"/>
+  </symbol>
+</defs></svg>
+  <div class="isp-cfw" id="ispCf"></div>
   <video id="ispVideo" muted playsinline preload="auto" src="intro.mp4"></video>
   <div class="isp-anim">
     <div class="isp-orb o1"></div><div class="isp-orb o2"></div>
     <div class="isp-shapes">
-      <svg viewBox="0 0 60 120"><path class="ln" pathLength="1" d="M22 4h16v10l8 14v78a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V28l8-14z"/></svg>
-      <svg viewBox="0 0 80 100"><rect class="ln" pathLength="1" x="4" y="6" width="72" height="16" rx="5"/><rect class="ln" pathLength="1" x="9" y="24" width="62" height="68" rx="10"/></svg>
-      <svg viewBox="0 0 80 100"><rect class="ln" pathLength="1" x="4" y="6" width="72" height="14" rx="4"/><path class="ln" pathLength="1" d="M10 22h60l-7 70H17z"/></svg>
+      <div class="it jb" style="--d:.2s;--c:#ffa726"><svg viewBox="0 0 100 130"><use href="#pJar"/></svg></div>
+      <div class="it lb" style="--d:.5s;--c:#f48fb1;--c2:#f8bbd0"><svg viewBox="0 0 140 100"><use href="#pLunch"/></svg></div>
+      <div class="it bt" style="--d:.8s;--c:#26c6da;--c2:#ff7043"><svg viewBox="0 0 60 140"><use href="#pBottle"/></svg></div>
+      <div class="it lb" style="--d:1.1s;--c:#4dd0e1;--c2:#a5d6a7"><svg viewBox="0 0 140 100"><use href="#pLunch"/></svg></div>
+      <div class="it jb sm" style="--d:1.4s;--c:#9ccc65"><svg viewBox="0 0 100 130"><use href="#pJar"/></svg></div>
+      <div class="it bt" style="--d:1.7s;--c:#ec407a;--c2:#ffee58"><svg viewBox="0 0 60 140"><use href="#pBottle"/></svg></div>
     </div>
     <h1 id="ispTitle">JIMIT PET LLP</h1>
     <div class="isp-line"></div>
@@ -175,7 +215,9 @@ table.tbl tbody tr:nth-child(even) { background:#f5f5f5; }
   var t=document.getElementById("ispTitle"), txt="JIMIT PET LLP";
   t.innerHTML=txt.split("").map(function(c,i){return '<span style="--i:'+i+'">'+(c===" "?"&nbsp;":c)+'</span>';}).join("");
   var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  timer=setTimeout(finish,reduce?1500:5200);
+  timer=setTimeout(finish,reduce?1500:7200);
+  var cw=document.getElementById("ispCf"),cols=["#ff7043","#ffca28","#66bb6a","#29b6f6","#ec407a","#ab47bc"];
+  for(var k=0;k<22;k++){var d=document.createElement("i");d.className="isp-cf";var sz=6+Math.random()*12;d.style.cssText="left:"+(Math.random()*100)+"%;width:"+sz+"px;height:"+sz+"px;background:"+cols[k%cols.length]+";animation-duration:"+(4+Math.random()*4)+"s;animation-delay:"+(Math.random()*3)+"s";cw.appendChild(d);}
   el.querySelector(".isp-skip").onclick=finish;
   // Optional: agar index.html ke saath "intro.mp4" rakhi ho to wahi chalega, warna ye animation
   var v=document.getElementById("ispVideo");
