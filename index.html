@@ -103,8 +103,93 @@ table.tbl tbody tr:nth-child(even) { background:#f5f5f5; }
   .tab-menu{max-width:96vw}
 }
 </style>
+<style>
+/* ===== INTRO SPLASH (Jimit Pet LLP) ===== */
+#introSplash{position:fixed;inset:0;z-index:99999;background:radial-gradient(circle at 50% 38%,#3949ab 0%,#1a237e 45%,#0b1033 100%);color:#fff;font-family:Arial,sans-serif;overflow:hidden;transition:opacity .7s ease,visibility .7s}
+#introSplash.hide{opacity:0;visibility:hidden}
+#introSplash .isp-anim{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16px 60px;text-align:center}
+#introSplash .isp-orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.35;animation:ispOrb 7s ease-in-out infinite alternate}
+#introSplash .o1{width:320px;height:320px;background:#29b6f6;left:-80px;top:-60px}
+#introSplash .o2{width:360px;height:360px;background:#7e57c2;right:-100px;bottom:-80px;animation-delay:-3s}
+@keyframes ispOrb{to{transform:translate(40px,30px) scale(1.15)}}
+#introSplash .isp-shapes{position:relative;display:flex;gap:26px;align-items:flex-end;margin-bottom:28px}
+#introSplash .isp-shapes svg{width:58px;height:auto;overflow:visible;animation:ispFloat 3s ease-in-out 2.4s infinite alternate}
+#introSplash .isp-shapes svg:nth-child(2){animation-delay:2.7s}
+#introSplash .isp-shapes svg:nth-child(3){animation-delay:3s}
+@keyframes ispFloat{to{transform:translateY(-10px)}}
+#introSplash .ln{fill:rgba(255,255,255,0);stroke:#fff;stroke-width:3;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:ispDraw 1.4s ease forwards,ispFill .9s ease 1.3s forwards}
+#introSplash svg:nth-child(2) .ln{animation-delay:.3s,1.6s}
+#introSplash svg:nth-child(3) .ln{animation-delay:.6s,1.9s}
+@keyframes ispDraw{to{stroke-dashoffset:0}}
+@keyframes ispFill{to{fill:rgba(129,212,250,.38)}}
+#introSplash h1{position:relative;margin:0;font-size:clamp(28px,7.5vw,56px);letter-spacing:.14em;font-weight:800;white-space:nowrap}
+#introSplash h1 span{display:inline-block;opacity:0;transform:translateY(24px);animation:ispUp .6s ease forwards;animation-delay:calc(1.7s + var(--i)*.07s)}
+@keyframes ispUp{to{opacity:1;transform:none}}
+#introSplash .isp-line{height:3px;width:0;margin:14px auto 12px;background:linear-gradient(90deg,transparent,#81d4fa,transparent);animation:ispLine 1s ease 2.9s forwards}
+@keyframes ispLine{to{width:min(320px,70vw)}}
+#introSplash .isp-tag{font-size:clamp(12px,3.2vw,16px);letter-spacing:.28em;text-transform:uppercase;opacity:0;animation:ispFade .8s ease 3.2s forwards}
+@keyframes ispFade{to{opacity:.9}}
+#introSplash .isp-foot{position:absolute;left:0;right:0;bottom:26px;text-align:center;opacity:0;animation:ispFade .9s ease 3.4s forwards;z-index:3}
+#introSplash .isp-foot small{display:block;font-size:11px;letter-spacing:.3em;text-transform:uppercase;opacity:.75;margin-bottom:4px}
+#introSplash .isp-foot b{font-size:clamp(16px,4.4vw,22px);letter-spacing:.22em}
+#introSplash .isp-bar{position:absolute;left:0;bottom:0;height:3px;width:0;background:#81d4fa;animation:ispBar 5s linear forwards;z-index:3}
+@keyframes ispBar{to{width:100%}}
+#introSplash .isp-skip{position:absolute;top:14px;right:14px;z-index:4;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:20px;padding:6px 14px;font-size:13px;cursor:pointer}
+#introSplash video{display:none}
+#introSplash.has-video video{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+#introSplash.has-video .isp-anim{display:none}
+#introSplash.has-video .isp-bar{display:none}
+#introSplash.has-video .isp-foot{opacity:1;animation:none;text-shadow:0 2px 8px rgba(0,0,0,.8)}
+@media (prefers-reduced-motion:reduce){#introSplash *{animation-duration:.01s!important;animation-delay:0s!important}}
+</style>
 </head>
 <body>
+<div id="introSplash">
+  <video id="ispVideo" muted playsinline preload="auto" src="intro.mp4"></video>
+  <div class="isp-anim">
+    <div class="isp-orb o1"></div><div class="isp-orb o2"></div>
+    <div class="isp-shapes">
+      <svg viewBox="0 0 60 120"><path class="ln" pathLength="1" d="M22 4h16v10l8 14v78a8 8 0 0 1-8 8H22a8 8 0 0 1-8-8V28l8-14z"/></svg>
+      <svg viewBox="0 0 80 100"><rect class="ln" pathLength="1" x="4" y="6" width="72" height="16" rx="5"/><rect class="ln" pathLength="1" x="9" y="24" width="62" height="68" rx="10"/></svg>
+      <svg viewBox="0 0 80 100"><rect class="ln" pathLength="1" x="4" y="6" width="72" height="14" rx="4"/><path class="ln" pathLength="1" d="M10 22h60l-7 70H17z"/></svg>
+    </div>
+    <h1 id="ispTitle">JIMIT PET LLP</h1>
+    <div class="isp-line"></div>
+    <div class="isp-tag">Manufacturing &bull; Packing &bull; Dispatch</div>
+  </div>
+  <div class="isp-foot"><small>Powered by</small><b>KAMNA GROUP</b></div>
+  <div class="isp-bar"></div>
+  <button class="isp-skip" type="button">Skip &#9654;</button>
+</div>
+<script>
+(function(){
+  var el=document.getElementById("introSplash"); if(!el) return;
+  var done=false, timer;
+  function finish(){
+    if(done) return; done=true; clearTimeout(timer);
+    el.classList.add("hide");
+    document.documentElement.style.overflow="";
+    setTimeout(function(){ if(el.parentNode) el.parentNode.removeChild(el); },800);
+  }
+  document.documentElement.style.overflow="hidden";
+  var t=document.getElementById("ispTitle"), txt="JIMIT PET LLP";
+  t.innerHTML=txt.split("").map(function(c,i){return '<span style="--i:'+i+'">'+(c===" "?"&nbsp;":c)+'</span>';}).join("");
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  timer=setTimeout(finish,reduce?1500:5200);
+  el.querySelector(".isp-skip").onclick=finish;
+  // Optional: agar index.html ke saath "intro.mp4" rakhi ho to wahi chalega, warna ye animation
+  var v=document.getElementById("ispVideo");
+  if(v){
+    v.addEventListener("canplay",function(){
+      if(done) return; clearTimeout(timer);
+      el.classList.add("has-video");
+      var p=v.play(); if(p&&p.catch) p.catch(function(){});
+      timer=setTimeout(finish,30000);
+    },{once:true});
+    v.addEventListener("ended",finish);
+  }
+})();
+</script>
 <div id="root"></div>
 <div id="modalRoot"></div>
 <div id="syncBar"></div>
