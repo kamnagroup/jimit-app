@@ -1682,6 +1682,137 @@ function acInput(id,sugg,opts={}){
   const items=sugg.map(s=>`<div class="ac-item" onmousedown="AC.pick('${id}','${esc(s)}')">${esc(s)}</div>`).join("");
   return`<div class="ac-wrap"><input class="inp" id="${id}" value="${val}" placeholder="${ph}" ${dis} autocomplete="off" oninput="AC.filter('${id}')" onfocus="AC.open('${id}')" onblur="AC.blur('${id}')" onkeydown="AC.keynav('${id}',event)"><div class="ac-drop" id="${id}_drop">${items}</div></div>`;
 }
+// ══════════ ⌨️ FORM KEYS — Backspace = pichhla field | Esc = form khali (Enter = Haan) ══════════
+function setupFormKeys(){
+  const SRC_SKIP=/^(checkbox|radio|file|button|submit|reset|image|range|color|hidden|date|time|datetime-local|month|week)$/i;
+  const TGT_SKIP=/^(checkbox|radio|file|button|submit|reset|image|range|color|hidden)$/i;
+  const TXT_T=/^(text|number|search|tel|email|url)$/i;
+  const NOCLR=/search|filter|find|srch|flt|query|khoj/i;
+  const vis=el=>{const s=getComputedStyle(el);return s.display!=="none"&&s.visibility!=="hidden"&&el.offsetParent!==null;};
+  const ev=(el,t)=>el.dispatchEvent(new Event(t,{bubbles:true}));
+  const isSx=el=>el.tagName==="INPUT"&&!!el.closest(".sx-wrap");
+  const modalOf=el=>el.closest(".modal-box");
+  function scopeOf(el){
+    const m=modalOf(el);if(m)return m;
+    for(let p=el.parentElement;p&&p!==document.body;p=p.parentElement){if(getComputedStyle(p).position==="fixed")return p;}
+    return el.closest(".card")||null;
+  }
+  const targets=sc=>[...sc.querySelectorAll("input,select,textarea")].filter(el=>!el.disabled&&!el.readOnly&&!el.hasAttribute("data-nobacknav")&&!TGT_SKIP.test(el.type||"")&&vis(el));
+  function defIdx(sel){const i=[...sel.options].findIndex(o=>o.defaultSelected);return i<0?0:i;}
+  function isDirty(el,inModal){
+    if(el.tagName==="SELECT"){
+      if(inModal)return el.selectedIndex!==defIdx(el);
+      return el.value!==""&&[...el.options].some(o=>o.value==="");
+    }
+    if(isSx(el)){const sel=el.closest(".sx-wrap").querySelector("select");return !!(sel&&sel.value!==""&&[...sel.options].some(o=>o.value===""));}
+    return inModal?el.value!==el.defaultValue:el.value.trim()!=="";
+  }
+  function clearable(sc){
+    const inModal=!!modalOf(sc)||sc.classList.contains("modal-box");
+    return [...sc.querySelectorAll("input,textarea,select")].filter(el=>{
+      if(el.disabled||el.readOnly||el.hasAttribute("data-noclear")||el.closest("[data-noclear]"))return false;
+      if(el.tagName==="SELECT"){if(el.closest(".sx-wrap")||!vis(el))return false;}
+      else{
+        if(!vis(el))return false;
+        if(el.tagName==="INPUT"&&!TXT_T.test(el.type||"text"))return false;
+        if(NOCLR.test((el.id||"")+" "+(el.name||"")+" "+(el.placeholder||"")+" "+(el.className||"")))return false;
+      }
+      return isDirty(el,inModal);
+    });
+  }
+  function clearOne(el,inModal){
+    if(el.tagName==="SELECT"){
+      if(inModal)el.selectedIndex=defIdx(el);else el.value="";
+      ev(el,"change");return;
+    }
+    if(isSx(el)){const sel=el.closest(".sx-wrap").querySelector("select");if(sel){sel.value="";ev(sel,"change");}el.value="";return;}
+    el.value=inModal?el.defaultValue:"";ev(el,"input");ev(el,"change");
+  }
+  function closeDrops(){
+    document.querySelectorAll(".ac-drop.open").forEach(d=>d.classList.remove("open"));
+    document.querySelectorAll(".sx-wrap").forEach(w=>{if(w.children[1])w.children[1].style.display="none";});
+    try{window.dispatchEvent(new Event("resize"));}catch(e){}
+  }
+  function doClear(refs,inModal){
+    const act=document.activeElement;
+    for(let pass=0;pass<4;pass++){
+      let changed=false;
+      refs.forEach(r=>{
+        const el=r.id?document.getElementById(r.id):r.el;
+        if(!el||!el.isConnected)return;
+        if(isDirty(el,inModal)){clearOne(el,inModal);changed=true;}
+      });
+      if(!changed)break;
+    }
+    closeDrops();
+    const f=refs.length?(refs[0].id?document.getElementById(refs[0].id):refs[0].el):null;
+    if(f&&f.isConnected&&f.focus)f.focus();else if(act&&act.isConnected&&act.focus)act.focus();
+    try{showSyncPill("ok","🧹 Form khali ho gaya",1800);}catch(e){}
+  }
+  function dropdownOpen(t){
+    try{
+      if(t.id){const d=document.getElementById(t.id+"_drop");if(d&&d.classList.contains("open"))return true;}
+      const w=t.closest&&t.closest(".sx-wrap");if(w&&w.children[1]&&w.children[1].style.display==="block")return true;
+      if(typeof ACC!=="undefined"&&ACC&&ACC.box&&ACC.box.style.display==="block"&&ACC.input===t)return true;
+    }catch(e){}
+    return false;
+  }
+  // ── "Form khali karna hai?" box ──
+  let box=null,pending=null,prevFocus=null,armedEl=null;
+  window.addEventListener("mousedown",function(){armedEl=null;},true);
+  function closeAsk(){if(box&&box.parentNode)box.parentNode.removeChild(box);box=null;}
+  function yes(){const p=pending;closeAsk();pending=null;if(p)doClear(p.refs,p.inModal);}
+  function no(){closeAsk();pending=null;if(prevFocus&&prevFocus.isConnected&&prevFocus.focus)prevFocus.focus();}
+  function ask(refs,inModal,base){
+    closeAsk();pending={refs,inModal};prevFocus=base||null;
+    box=document.createElement("div");box.id="fkClr";
+    box.style.cssText="position:fixed;inset:0;z-index:100002;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.35)";
+    box.innerHTML='<div style="background:#fff;border-radius:12px;padding:18px 22px;max-width:340px;width:90%;box-shadow:0 10px 40px rgba(0,0,0,.35);color:#222"><div style="font-size:16px;font-weight:800;color:#c62828;margin-bottom:6px">🧹 Form khali karna hai?</div><div style="font-size:13px;color:#555;margin-bottom:14px">'+refs.length+' field khali honge. Date aur auto bhare fields waise hi rahenge.</div><div style="display:flex;gap:10px"><button type="button" id="fkYes" class="btn btn-danger" style="flex:1">Haan (Enter)</button><button type="button" id="fkNo" class="btn btn-secondary" style="flex:1">Nahi (Esc)</button></div></div>';
+    document.body.appendChild(box);
+    box.querySelector("#fkYes").onclick=yes;box.querySelector("#fkNo").onclick=no;
+    if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+    box.querySelector("#fkYes").focus();
+  }
+  window.addEventListener("keydown",function(e){
+    if(box){
+      if(e.key==="Enter"){e.preventDefault();e.stopPropagation();yes();}
+      else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();no();}
+      else if(e.key==="Tab"){e.preventDefault();e.stopPropagation();const y=box.querySelector("#fkYes"),n=box.querySelector("#fkNo");(document.activeElement===y?n:y).focus();}
+      return;
+    }
+    if(e.isComposing||e.ctrlKey||e.metaKey||e.altKey)return;
+    const t=e.target;if(!t||!t.tagName)return;
+    const tag=t.tagName.toUpperCase(),editable=tag==="INPUT"||tag==="SELECT"||tag==="TEXTAREA";
+    if(e.key!=="Backspace"&&!/^(Shift|Control|Alt|Meta|CapsLock)$/.test(e.key))armedEl=null;
+    // ⬅️ Backspace: khali field me (ya Backspace se aaye hue field me) Backspace = pichhle field par
+    if(e.key==="Backspace"){
+      if(!editable||t.hasAttribute("data-nobacknav"))return;
+      if(tag==="INPUT"&&(SRC_SKIP.test(t.type||"")||(t.validity&&t.validity.badInput)))return;
+      const armed=(t===armedEl);
+      if(tag!=="SELECT"&&!t.readOnly&&String(t.value)!==""&&!armed)return;
+      const sc=scopeOf(t);if(!sc)return;
+      const prev=targets(sc).filter(x=>x!==t&&(t.compareDocumentPosition(x)&Node.DOCUMENT_POSITION_PRECEDING)).pop();
+      if(!prev){if(armed)e.preventDefault();return;}
+      e.preventDefault();prev.focus();
+      if(prev.tagName!=="SELECT"){try{prev.select();}catch(err){}armedEl=prev;}else armedEl=null;
+      return;
+    }
+    // ⎋ Esc: bhara hua form khali (Enter = Haan)
+    if(e.key==="Escape"){
+      if(e.repeat||!state||!state.currentUser)return;
+      if(editable&&dropdownOpen(t))return;
+      const modals=[...document.querySelectorAll(".modal-box")].filter(vis),modal=modals[modals.length-1];
+      const base=editable?t:document.activeElement;
+      const sc=modal||(base&&base!==document.body?scopeOf(base):null);
+      if(!sc)return;
+      const inModal=!!modal;
+      const refs=clearable(sc).map(el=>({id:el.id||"",el}));
+      if(refs.length){e.preventDefault();e.stopPropagation();ask(refs,inModal,editable?t:null);return;}
+      if(modal){const xs=[...modal.querySelectorAll(".modal-head [onclick]")],x=xs[xs.length-1];if(x){e.preventDefault();x.click();}}
+    }
+  },true);
+}
+
 function setupEnterNav(){
   document.addEventListener("keydown",function(e){
     const tag=(e.target.tagName||"").toUpperCase();
@@ -12323,6 +12454,7 @@ window.App=App; window.AC=AC;
   try{if(Cloud.session&&Cloud.role==="owner"){state.currentUser={id:"cloud-owner",username:"owner",name:"Owner",role:"owner"};afterLoginSetup(state.currentUser);}else{const ru=localStorage.getItem("jpl_owner_remember");if(ru){const f=state.users.find(x=>x.username===ru&&x.role==="owner");if(f){state.currentUser=f;afterLoginSetup(f);}}}}catch(e){}
   render();
   setupEnterNav();
+  try{setupFormKeys();}catch(err){console.error(err);}
   Cloud.start();
   setTimeout(()=>{if(autoJobsAllowed())(checkAutoBackup)();},3000);
   setTimeout(()=>{if(autoJobsAllowed())(checkDailyAutoEmails)();},6000);
