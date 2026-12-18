@@ -804,7 +804,7 @@ function tabAllowed(tab){
   if(u.role==="admin")return true;
   if(u.role==="owner")return OWNER_TABS.includes(tab);
   if(PAY_ENTRY_TABS.includes(tab))return payCanEntry();
-  if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport"||tab==="festivalIntro"||PAY_TAB_KEYS.includes(tab))return false;
+  if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport"||tab==="festivalIntro"||tab==="letterhead"||PAY_TAB_KEYS.includes(tab))return false;
   if(["accParty","accBills","accPay","accRates","accOut"].includes(tab))return canAcc();
   if(tab==="creditNote"||tab==="debitNote")return can("invoice");
   if(tab==="store")return can("store")||can("storeMould");
@@ -2176,7 +2176,7 @@ function shellHtml(){
     {key:"store",label:"🏬 Store",perm:"store"},
     {key:"inventoryStock",label:"📦 Inventory Stock",perm:"inventoryStock"},{key:"canMake",label:"✅ Can Make Report",perm:"canMake"},...(state.currentUser.role==="owner"?[{key:"mouldList",label:"🛠️ Mould List",perm:"mouldList"}]:[]),{key:"accParty",label:"👥 Party Master",perm:"accounts"},{key:"accBills",label:"🧾 Bills (Sale / Purchase)",perm:"accounts"},{key:"accPay",label:"💵 Receipt / Payment",perm:"accounts"},{key:"accRates",label:"🏷️ Item Rates",perm:"accounts"},{key:"accOut",label:"📊 Accounts (Ledger / Ageing)",perm:"accounts"},{key:"invoice",label:"🧾 Invoice",perm:"invoice"},{key:"creditNote",label:"↩️ Credit Note",perm:"invoice"},{key:"debitNote",label:"📑 Debit Note",perm:"invoice"},{key:"productionReport",label:"📊 Production Report",perm:"productionReport"},{key:"minStock",label:"🛒 Min Stock & Purchase",perm:"minStock"},{key:"mtReport",label:"📈 MT Delivery Report",perm:"mtReport"},{key:"programStock",label:"✅ Program Stock Check",perm:"programStock"},
     {key:"payEntry",label:"📝 Daily Entry",perm:"payrollEntry"},{key:"paySumDaily",label:"📅 Daily Summary",perm:"payrollEntry"},
-    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"festivalIntro",label:"🎉 Festival Intro",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"},{key:"payPf",label:"🏦 PF Challan",perm:"userManagement"}]:[])
+    ...(state.currentUser.role==="admin"?[{key:"userManagement",label:"👥 Users",perm:"userManagement"},{key:"recycleBin",label:"🗑️ Recycle Bin",perm:"userManagement"},{key:"yearEnd",label:"📅 Year End Process",perm:"userManagement"},{key:"auditLog",label:"📜 Audit Log",perm:"userManagement"},{key:"periodReport",label:"📊 Month/Year Report",perm:"userManagement"},{key:"festivalIntro",label:"🎉 Festival Intro",perm:"userManagement"},{key:"letterhead",label:"📄 Letterhead & Letters",perm:"userManagement"},{key:"payroll",label:"💰 Payroll & Slip",perm:"userManagement"},{key:"paySummary",label:"📊 Monthly Summary",perm:"userManagement"},{key:"payBonus",label:"🎁 Diwali Bonus",perm:"userManagement"},{key:"payAdvance",label:"💸 Advance",perm:"userManagement"},{key:"payWorkers",label:"👥 Workers",perm:"userManagement"},{key:"payPf",label:"🏦 PF Challan",perm:"userManagement"}]:[])
   ].filter(t=>t.perm==="accounts"?canAcc():t.perm==="payrollEntry"?payCanEntry():t.key==="store"?(can("store")||can("storeMould")):can(t.perm));
   // ── TAB GROUPS (sirf navigation grouping; tabs ka kaam same hai) ──
   const TAB_GROUPS=[
@@ -2187,7 +2187,7 @@ function shellHtml(){
     {k:"storeGrp",label:"🏬 STORE/REPORTS",keys:["store","inventoryStock","canMake","mouldList","productionReport","minStock","programStock"]},
     {k:"accGrp",label:"💰 ACCOUNTS",keys:["accParty","accBills","accPay","accRates","accOut"]},
     {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","paySumDaily","payroll","paySummary","payBonus","payAdvance","payWorkers","payPf"]},
-    {k:"adminGrp",label:"🛠️ UTILITY",keys:["userManagement","recycleBin","yearEnd","auditLog","periodReport","festivalIntro"]}
+    {k:"adminGrp",label:"🛠️ UTILITY",keys:["userManagement","recycleBin","yearEnd","auditLog","periodReport","festivalIntro","letterhead"]}
   ];
   window.__tabGroups={};
   const _grouped=new Set();
@@ -2232,7 +2232,7 @@ function renderTabContent(){
   const fns={packing:renderPackingTab,pendingStock:renderPendingStockTab,stockSummary:renderStockSummaryTab,
     dispatch:renderDispatchTab,dispatchRegister:renderDispatchRegisterTab,gatePass:renderGatePassTab,po:renderPOTab,
     pendingOrder:renderPendingOrderTab,orderVsAvailable:renderOrderVsAvailableTab,mtPo:renderMTPoTab,mtDispatch:renderMTDispatchTab,
-    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,mouldList:renderMouldListTab,festivalIntro:renderFestivalIntroTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab,payPf:renderPayPfTab};
+    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,mouldList:renderMouldListTab,festivalIntro:renderFestivalIntroTab,letterhead:renderLetterheadTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab,payPf:renderPayPfTab};
   el.innerHTML=(fns[state.activeTab]||(() =>""))();
   ownerSanitize();
   const mr=document.getElementById("modalRoot");if(mr)mr.innerHTML=renderItemMasterModal()+renderMtItemModal();
@@ -3480,6 +3480,243 @@ const FestivalApp={
     if(!isAdminU())return;
     if(!confirm("Ye custom festival hata du?"))return;
     const c=fiCfg();c.custom=c.custom.filter(x=>x.id!==id);if(c.manual&&c.manual.key===id)c.manual=null;fiSave(c);
+  }
+};
+
+// ══════════ 📄 LETTERHEAD & EXPERIENCE LETTER (Utility — sirf Admin) ══════════
+const LH_DEF={tag:"MANUFACTURING & PACKING",phones:"+91 90229 30487 / +91 91563 65928",email:"jimitplast@rediffmail.com",addr:"Survey No. 801, Plot No. 23, Godal Faliya, Nahuli, Umbergaon, Valsad, Gujarat - 396105",gstin:"24AAWFJ3446R1ZG"};
+const LH_SIGNERS=[{id:"s1",name:"Nilesh Arvind Ratore",desig:"Partner",sig:""},{id:"s2",name:"Dhiraj Gautam Ratore",desig:"Partner",sig:""},{id:"s3",name:"Ashok Kumar",desig:"Manager",sig:""}];
+const LH_MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const LH_DESIGS=["Packing Helper","Helper","Machine Operator","Moulding Operator","Supervisor","Quality Checker","Dispatch Helper","Store Keeper","Loader","Electrician","Accountant","Office Assistant"];
+const LH_DEPTS=["Packing","Production","Moulding","Dispatch","Store","Quality","Maintenance","Accounts","Office"];
+let lhWhiteOn=true;
+function lhCfg(){
+  const c=(state.appSettings&&state.appSettings.letterhead)||{};
+  return Object.assign({},LH_DEF,c,{logo:c.logo||"",stamp:c.stamp||"",signers:(c.signers&&c.signers.length)?c.signers.map(x=>Object.assign({},x)):LH_SIGNERS.map(x=>Object.assign({},x)),letters:(c.letters||[]).slice()});
+}
+function lhSave(c,rerender){
+  c._ts=Date.now();
+  state.appSettings=Object.assign({},state.appSettings||{},{letterhead:c});
+  persist("app_settings",state.appSettings);
+  if(rerender!==false)renderTabContent();
+}
+function lhFmt(d){if(!d||!/^\d{4}-\d{2}-\d{2}$/.test(d))return d||"";const p=d.split("-");return p[2]+" "+LH_MONTHS[+p[1]-1]+" "+p[0];}
+function lhFyOf(d){const y=+d.slice(0,4),m=+d.slice(5,7),s=m>=4?y:y-1;return s+"-"+String((s+1)%100).padStart(2,"0");}
+function lhNextRef(d,c){
+  const fy=lhFyOf(d);let mx=0;
+  (c.letters||[]).forEach(l=>{if(l.refNo&&l.refNo.indexOf("/"+fy+"/")>-1){const n=parseInt(String(l.refNo).split("/").pop(),10);if(n>mx)mx=n;}});
+  return "JPL/EXP/"+fy+"/"+String(mx+1).padStart(3,"0");
+}
+function lhImg(file,o){
+  return new Promise((res,rej)=>{
+    const fr=new FileReader();
+    fr.onerror=()=>rej(new Error("File padh nahi paya"));
+    fr.onload=()=>{
+      const im=new Image();
+      im.onerror=()=>rej(new Error("Image sahi nahi hai (PNG / JPG chuno)"));
+      im.onload=()=>{
+        let sc=Math.min(1,o.maxW/im.width,o.maxH/im.height),out="";
+        for(let k=0;k<6;k++){
+          const w=Math.max(1,Math.round(im.width*sc)),h=Math.max(1,Math.round(im.height*sc));
+          const cv=document.createElement("canvas");cv.width=w;cv.height=h;
+          const cx=cv.getContext("2d");cx.drawImage(im,0,0,w,h);
+          if(o.white){const d=cx.getImageData(0,0,w,h),a=d.data;for(let i=0;i<a.length;i+=4){const m=Math.min(a[i],a[i+1],a[i+2]);if(m>=235)a[i+3]=0;else if(m>=190)a[i+3]=Math.round(a[i+3]*(235-m)/45);}cx.putImageData(d,0,0);}
+          out=cv.toDataURL("image/png");
+          if(out.length<110000)break;
+          sc*=.8;
+        }
+        res(out);
+      };
+      im.src=fr.result;
+    };
+    fr.readAsDataURL(file);
+  });
+}
+function lhPron(g){return g==="Mr."?{He:"He",he:"he",his:"his",him:"him"}:{He:"She",he:"she",his:"her",him:"her"};}
+function lhLetterHtml(d,c,autoPrint){
+  const P=lhPron(d.gender),nm=(d.gender?d.gender+" ":"")+d.name;
+  let rel="";
+  if(d.relType&&d.relName){const rn=/^(mr|mrs|ms|shri|smt|late)\b/i.test(d.relName.trim())?d.relName.trim():"Mr. "+d.relName.trim();rel=", "+d.relType+" "+rn;}
+  const working=d.reason==="working";
+  const sg=(c.signers||[]).find(x=>x.id===d.signerId)||{name:d.signerName,desig:d.signerDesig,sig:""};
+  const p1=`This is to certify that <b>${esc(nm)}</b>${esc(rel)}${d.empId?` (Employee ID: ${esc(d.empId)})`:""}, ${working?"has been working":"was employed"} with <b>JIMIT PET LLP</b> as <b>${esc(d.desig)}</b>${d.dept?` in the ${esc(d.dept)} department`:""} ${working?`since ${esc(lhFmt(d.from))}`:`from ${esc(lhFmt(d.from))} to ${esc(lhFmt(d.to))}`}.`;
+  const cond=d.conduct==="Very good"?"very good":d.conduct==="Satisfactory"?"satisfactory":"good";
+  const p2=`During this period, ${P.his} conduct and performance were found to be ${cond}.`+(cond==="satisfactory"?"":` ${P.He} was sincere, hardworking and punctual in ${P.his} duties.`);
+  const p3=working?`${P.He} is presently working with us. This certificate is issued at ${P.his} request.`
+    :(d.reason==="contract"?`${P.He} is leaving the organisation on completion of ${P.his} contract.`:`${P.He} is leaving the organisation on ${P.his} own request.`)+` We wish ${P.him} all the best for ${P.his} future endeavours.`;
+  const stamp=d.stamp&&c.stamp?`<img class="stamp" src="${c.stamp}">`:"",sig=d.sign&&sg.sig?`<img class="sig" src="${sg.sig}">`:"";
+  const phones=String(c.phones||"").split("/").map(x=>esc(x.trim())).filter(Boolean).join("<br>");
+  const logo=c.logo?`<img class="logo" src="${c.logo}">`:"";
+  return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>Experience Certificate - ${esc(d.name)}</title><style>
+@page{size:A4;margin:0}*{box-sizing:border-box}
+html,body{margin:0;padding:0}body{background:#cfd8dc;font-family:Arial,Helvetica,sans-serif;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:5;background:#1a237e;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:14px}
+.bar button{background:#fff;color:#1a237e;border:0;border-radius:6px;padding:7px 16px;font-weight:bold;cursor:pointer}
+.page{position:relative;overflow:hidden;width:210mm;min-height:297mm;margin:14px auto;background:#fff;padding:14mm 20mm 10mm;display:flex;flex-direction:column;font-size:11.5pt;line-height:1.8;box-shadow:0 4px 18px rgba(0,0,0,.35)}
+.wm{position:absolute;left:50%;top:47%;transform:translate(-50%,-50%) rotate(-32deg);font-size:76pt;font-weight:bold;letter-spacing:8px;color:rgba(26,35,126,.07);white-space:nowrap;pointer-events:none}
+.hd{position:relative;display:flex;align-items:center;gap:14px;padding-bottom:8px;border-bottom:3px solid #1a237e}
+.hd .logo{height:20mm;max-width:34mm;object-fit:contain}
+.hd .nm{flex:1}.hd .nm b{display:block;font-size:26pt;letter-spacing:2px;color:#1a237e;line-height:1.1}
+.hd .nm span{font-size:9.5pt;letter-spacing:3px;color:#555}
+.hd .ct{text-align:right;font-size:9pt;line-height:1.5;color:#444}
+.hd2{height:1px;background:#1a237e;margin-top:2px}
+.row{position:relative;display:flex;justify-content:space-between;margin-top:8mm;font-size:10.5pt}
+.ti{position:relative;text-align:center;margin:9mm 0 1mm;font-size:15pt;font-weight:bold;letter-spacing:2px;text-decoration:underline;text-underline-offset:5px}
+.st{position:relative;text-align:center;font-size:10pt;color:#555;margin-bottom:7mm}
+.tx{position:relative;text-align:justify}.tx p{margin:0 0 4mm}
+.sgw{position:relative;margin-top:8mm;display:flex;justify-content:flex-end}
+.sgb{width:72mm}.sgb .box{position:relative;height:32mm;margin:1mm 0}
+.sgb .stamp{position:absolute;left:-2mm;top:0;height:30mm;max-width:34mm;object-fit:contain;mix-blend-mode:multiply}
+.sgb .sig{position:absolute;left:20mm;top:5mm;max-height:20mm;max-width:46mm;object-fit:contain;mix-blend-mode:multiply}
+.sgb .ln{border-top:1px solid #444;padding-top:1mm;font-size:10.5pt}
+.sgb .sn{font-weight:bold;font-size:11pt}.sgb .sd{font-size:10pt;color:#444}
+.ft{margin-top:auto;position:relative;border-top:1px solid #1a237e;padding-top:2mm;text-align:center;font-size:8.5pt;line-height:1.55;color:#444}
+@media print{body{background:#fff}.bar{display:none}.page{margin:0;box-shadow:none}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">🖨️ Print / PDF Save</button><span>Print dialog me “Save as PDF” chun kar PDF bhi bana sakte ho.</span></div>
+<div class="page"><div class="wm">JIMIT PET LLP</div>
+<div class="hd">${logo}<div class="nm"><b>JIMIT PET LLP</b><span>${esc(c.tag)}</span></div><div class="ct">${phones}${phones&&c.email?"<br>":""}${esc(c.email)}</div></div><div class="hd2"></div>
+<div class="row"><div>Ref. No.: ${esc(d.refNo)}</div><div>Date: ${esc(lhFmt(d.date))}</div></div>
+<div class="ti">EXPERIENCE CERTIFICATE</div><div class="st">To whomsoever it may concern</div>
+<div class="tx"><p>${p1}</p><p>${p2}</p><p>${p3}</p></div>
+<div class="sgw"><div class="sgb"><div>For <b>JIMIT PET LLP</b></div><div class="box">${stamp}${sig}</div><div class="ln">Authorised Signatory</div><div class="sn">${esc(sg.name)}</div><div class="sd">${esc(sg.desig)}</div></div></div>
+<div class="ft">${esc(c.addr)}${c.gstin?`<br>GSTIN: ${esc(c.gstin)}`:""}</div></div>
+${autoPrint?`<script>window.onload=function(){setTimeout(function(){window.print();},600);};<\/script>`:""}
+</body></html>`;
+}
+function lhShow(d,autoPrint){
+  const w=window.open("","_blank");
+  if(!w){alert("Popup blocked! Popup allow karo.");return;}
+  w.document.write(lhLetterHtml(d,lhCfg(),autoPrint));w.document.close();
+}
+function lhThumb(src,h){return src?`<img src="${src}" style="max-height:${h}px;max-width:150px;background:#f5f5f5;border:1px solid #ddd;border-radius:4px;padding:2px;vertical-align:middle">`:`<span style="font-size:12px;color:#999">— nahi lagi —</span>`;}
+function renderLetterheadTab(){
+  if(!isAdminU())return`<div class="card"><div class="card-body">Sirf Admin.</div></div>`;
+  const c=lhCfg(),ws=(typeof payWorkersSorted==="function"?payWorkersSorted("All"):[]);
+  const inp=(id,v,w)=>`<input class="inp" id="${id}" value="${esc(v)}"${w?` style="width:${w}"`:""}>`;
+  const wopts=ws.map(w=>`<option value="${w.id}">${esc(w.empId||"")} — ${esc(w.name)}${w.active===false?" (chhod diya)":""}</option>`).join("");
+  const sigRows=c.signers.map(s=>`<tr>
+    <td><input class="inp" value="${esc(s.name)}" onchange="App.lhSigner('${s.id}','name',this.value)"></td>
+    <td><input class="inp" value="${esc(s.desig)}" style="width:140px" onchange="App.lhSigner('${s.id}','desig',this.value)"></td>
+    <td>${lhThumb(s.sig,46)}</td>
+    <td style="white-space:nowrap"><input type="file" accept="image/*" id="lhF_sig_${s.id}" style="display:none" onchange="App.lhUpload('sig',this,'${s.id}')"><button class="btn btn-sm btn-primary" onclick="document.getElementById('lhF_sig_${s.id}').click()">⬆️ Signature</button>${s.sig?` <button class="btn btn-sm btn-secondary" onclick="App.lhRemove('sig','${s.id}')">Hatao</button>`:""} <button class="btn btn-sm btn-danger" onclick="App.lhDelSigner('${s.id}')">🗑️</button></td></tr>`).join("");
+  const reg=c.letters.slice().sort((a,b)=>(b.at||0)-(a.at||0)).map(l=>`<tr><td style="white-space:nowrap"><b>${esc(l.refNo)}</b></td><td>${esc(lhFmt(l.date))}</td><td><b>${esc(l.name)}</b><div style="font-size:11px;color:#666">${esc(l.empId||"")}</div></td><td>${esc(l.desig)}</td><td style="font-size:12px">${l.reason==="working"?esc(lhFmt(l.from))+" se abhi tak":esc(lhFmt(l.from))+" → "+esc(lhFmt(l.to))}</td><td>${esc(l.signerName||"")}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.lhReprint('${l.id}')">🖨️ Dobara</button> <button class="btn btn-sm btn-danger" onclick="App.lhDelLetter('${l.id}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="7" style="text-align:center;color:#999;padding:16px">Abhi tak koi letter issue nahi hua</td></tr>`;
+  return`<div class="card"><div class="card-title">📄 Experience Letter</div><div class="card-body">
+    <div class="grid2"><div><label class="lbl">Worker chuno (Payroll ke Workers se)</label><select class="inp" id="lhPickW"><option value="">— Manual (list me nahi hai) —</option>${wopts}</select></div>
+    <div style="align-self:end"><button class="btn btn-success" onclick="App.lhNew()">📄 Experience Letter banao</button></div></div>
+    <div style="font-size:12px;color:#666;margin-top:6px">💡 Payroll → Workers list me bhi har worker ke saamne 📄 button hai.</div></div></div>
+  <div class="card"><div class="card-title">🗂️ Issue kiye hue letters (${c.letters.length})</div><div class="card-body"><div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Ref. No.</th><th>Date</th><th>Naam</th><th>Designation</th><th>Period</th><th>Sign</th><th></th></tr></thead><tbody>${reg}</tbody></table></div></div></div>
+  <div class="card"><div class="card-title">🏢 Letterhead details</div><div class="card-body">
+    <div class="grid2"><div><label class="lbl">Tagline (naam ke neeche)</label>${inp("lhTag",c.tag)}</div><div><label class="lbl">Phone (/ laga kar alag-alag)</label>${inp("lhPh",c.phones)}</div>
+    <div><label class="lbl">Email</label>${inp("lhEm",c.email)}</div><div><label class="lbl">GSTIN</label>${inp("lhGst",c.gstin)}</div></div>
+    <div style="margin-top:8px"><label class="lbl">Address (letter ke neeche)</label>${inp("lhAd",c.addr)}</div>
+    <div style="margin-top:10px"><button class="btn btn-success" onclick="App.lhSaveInfo()">💾 Save</button></div></div></div>
+  <div class="card"><div class="card-title">🖼️ Logo aur Company Stamp</div><div class="card-body">
+    <label style="font-size:13px;display:block;margin-bottom:10px"><input type="checkbox" ${lhWhiteOn?"checked":""} onchange="App.lhWhite(this.checked)"> Stamp / signature ka <b>white background hatao</b> (photo ya scan upload karo to ye ON rakho)</label>
+    <div style="display:flex;flex-wrap:wrap;gap:26px">
+      <div><div class="lbl">Logo (optional)</div>${lhThumb(c.logo,60)}<div style="margin-top:6px"><input type="file" accept="image/*" id="lhF_logo" style="display:none" onchange="App.lhUpload('logo',this)"><button class="btn btn-sm btn-primary" onclick="document.getElementById('lhF_logo').click()">⬆️ Upload</button>${c.logo?` <button class="btn btn-sm btn-secondary" onclick="App.lhRemove('logo')">Hatao</button>`:""}</div></div>
+      <div><div class="lbl">Company stamp</div>${lhThumb(c.stamp,60)}<div style="margin-top:6px"><input type="file" accept="image/*" id="lhF_stamp" style="display:none" onchange="App.lhUpload('stamp',this)"><button class="btn btn-sm btn-primary" onclick="document.getElementById('lhF_stamp').click()">⬆️ Upload</button>${c.stamp?` <button class="btn btn-sm btn-secondary" onclick="App.lhRemove('stamp')">Hatao</button>`:""}</div></div>
+    </div></div></div>
+  <div class="card"><div class="card-title">✍️ Signatory (kaun sign karega)</div><div class="card-body">
+    <div style="overflow-x:auto"><table class="tbl"><thead><tr style="background:#37474f;color:#fff"><th>Naam</th><th>Designation</th><th>Signature</th><th></th></tr></thead><tbody>${sigRows}</tbody></table></div>
+    <div style="margin-top:8px"><button class="btn btn-sm btn-success" onclick="App.lhAddSigner()">➕ Signatory jodo</button></div></div></div>`;
+}
+function lhFormHtml(f,c){
+  const sel=(id,opts,v)=>`<select class="inp" id="${id}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===v?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+  const dl=(id,arr)=>`<datalist id="${id}">${arr.map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`;
+  return`<div class="modal-overlay" onclick="if(event.target===this)App.lhClose()"><div class="modal-box" style="width:min(96vw,760px);max-height:92vh;overflow:auto"><div class="modal-head"><span>📄 Experience Letter</span><span style="cursor:pointer" onclick="App.lhClose()">✕</span></div><div style="padding:14px 18px">
+  <div class="grid2">
+    <div><label class="lbl">Mr. / Ms.</label>${sel("lhfG",[["Mr.","Mr. (he / his)"],["Ms.","Ms. (she / her)"]],f.gender)}</div>
+    <div><label class="lbl">Naam *</label><input class="inp" id="lhfN" value="${esc(f.name)}"></div>
+    <div><label class="lbl">Rishta</label>${sel("lhfRT",[["",'— nahi likhna —'],["S/o","S/o (son of)"],["D/o","D/o (daughter of)"],["W/o","W/o (wife of)"],["C/o","C/o (care of)"]],f.relType)}</div>
+    <div><label class="lbl">Unka naam</label><input class="inp" id="lhfRN" value="${esc(f.relName)}"></div>
+    <div><label class="lbl">Employee ID</label><input class="inp" id="lhfE" value="${esc(f.empId)}"></div>
+    <div><label class="lbl">Designation *</label><input class="inp" id="lhfD" list="lhDsg" value="${esc(f.desig)}" placeholder="jaise Packing Helper">${dl("lhDsg",LH_DESIGS)}</div>
+    <div><label class="lbl">Department (khali = na likhe)</label><input class="inp" id="lhfDp" list="lhDpl" value="${esc(f.dept)}">${dl("lhDpl",LH_DEPTS)}</div>
+    <div><label class="lbl">Reason / Status</label>${sel("lhfR",[["own","Apni marzi se chhoda (resigned)"],["contract","Contract / kaam poora hua"],["working","Abhi kaam kar raha hai (till date)"]],f.reason)}</div>
+    <div><label class="lbl">Joining date *</label><input type="date" class="inp" id="lhfF" value="${esc(f.from)}"></div>
+    <div><label class="lbl">Last working date *</label><input type="date" class="inp" id="lhfT" value="${esc(f.to)}"></div>
+    <div><label class="lbl">Conduct</label>${sel("lhfC",[["Very good","Very good"],["Good","Good"],["Satisfactory","Satisfactory"]],f.conduct)}</div>
+    <div><label class="lbl">Letter ki date</label><input type="date" class="inp" id="lhfDt" value="${esc(f.date)}" onchange="App.lhRefreshRef()"></div>
+    <div><label class="lbl">Ref. No.</label><input class="inp" id="lhfRef" value="${esc(f.refNo)}"></div>
+    <div><label class="lbl">Kaun sign karega</label><select class="inp" id="lhfS">${c.signers.map(s=>`<option value="${s.id}" ${s.id===f.signerId?"selected":""}>${esc(s.name)} (${esc(s.desig)})</option>`).join("")}</select></div>
+  </div>
+  <div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:10px;font-size:13px"><label><input type="checkbox" id="lhfSt" ${f.stamp?"checked":""}> Company stamp lagao${c.stamp?"":" <span style='color:#c62828'>(upload nahi hai)</span>"}</label><label><input type="checkbox" id="lhfSg" ${f.sign?"checked":""}> Signature lagao</label></div>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-success" onclick="App.lhGen('print')">🖨️ Print / PDF (register me save)</button><button class="btn btn-primary" onclick="App.lhGen('preview')">👁️ Sirf Preview</button><button class="btn btn-secondary" onclick="App.lhClose()">Cancel</button></div>
+  </div></div></div>`;
+}
+const LetterApp={
+  lhWhite(v){lhWhiteOn=!!v;},
+  lhSaveInfo(){
+    if(!isAdminU())return;const c=lhCfg(),g=id=>document.getElementById(id).value.trim();
+    c.tag=g("lhTag");c.phones=g("lhPh");c.email=g("lhEm");c.gstin=g("lhGst").toUpperCase();c.addr=g("lhAd");
+    lhSave(c);showSyncPill("ok","✅ Letterhead save ho gaya",2500);
+  },
+  async lhUpload(kind,el,sid){
+    if(!isAdminU())return;const f=el.files&&el.files[0];if(!f)return;
+    try{
+      const o=kind==="logo"?{maxW:360,maxH:200,white:false}:kind==="stamp"?{maxW:260,maxH:260,white:lhWhiteOn}:{maxW:320,maxH:120,white:lhWhiteOn};
+      const url=await lhImg(f,o),c=lhCfg();
+      if(kind==="sig"){const s=c.signers.find(x=>x.id===sid);if(s)s.sig=url;}else c[kind]=url;
+      lhSave(c);showSyncPill("ok","✅ Upload ho gaya",2500);
+    }catch(e){alert("❌ "+(e.message||e));}
+    el.value="";
+  },
+  lhRemove(kind,sid){
+    if(!isAdminU())return;const c=lhCfg();
+    if(kind==="sig"){const s=c.signers.find(x=>x.id===sid);if(s)s.sig="";}else c[kind]="";
+    lhSave(c);
+  },
+  lhSigner(id,field,v){if(!isAdminU())return;const c=lhCfg(),s=c.signers.find(x=>x.id===id);if(!s)return;s[field]=String(v||"").trim();lhSave(c,false);},
+  lhAddSigner(){if(!isAdminU())return;const c=lhCfg();c.signers.push({id:"s"+Date.now(),name:"Naya Signatory",desig:"Partner",sig:""});lhSave(c);},
+  lhDelSigner(id){
+    if(!isAdminU())return;const c=lhCfg();
+    if(c.signers.length<=1){alert("Kam se kam ek signatory rakhna zaroori hai");return;}
+    if(!confirm("Ye signatory hata du?"))return;
+    c.signers=c.signers.filter(x=>x.id!==id);lhSave(c);
+  },
+  lhNew(){const v=document.getElementById("lhPickW").value;this.lhOpen(v?Number(v):null);},
+  lhOpen(wid){
+    if(!isAdminU())return;
+    const c=lhCfg(),w=wid!=null&&typeof payWorkerById==="function"?payWorkerById(wid):null,today=payLocalDate();
+    const f={gender:(w&&w.relType==="Husband")?"Ms.":"Mr.",name:w?w.name:"",relType:"",relName:w?(w.relName||""):"",empId:w?(w.empId||""):"",desig:"",dept:"Packing",reason:"own",from:"",to:today,conduct:"Good",date:today,refNo:"",signerId:c.signers[0].id,stamp:!!c.stamp,sign:true};
+    if(w){
+      f.relType=w.relType==="Husband"?"W/o":w.relType==="Father"?"S/o":w.relType==="C/O"?"C/o":"";
+      if(w.joinMonth)f.from=w.joinMonth+"-01";
+      if(w.active===false){
+        if(w.leftMonth){const y=+w.leftMonth.slice(0,4),m=+w.leftMonth.slice(5,7);f.to=payLocalDate(new Date(y,m-1,0));}
+      }else f.reason="working";
+    }
+    f.refNo=lhNextRef(f.date,c);
+    this.lhClose();
+    const d=document.createElement("div");d.id="lhModal";d.innerHTML=lhFormHtml(f,c);document.body.appendChild(d);
+  },
+  lhClose(){const m=document.getElementById("lhModal");if(m)m.remove();},
+  lhRefreshRef(){
+    const dt=document.getElementById("lhfDt").value;if(!dt)return;
+    document.getElementById("lhfRef").value=lhNextRef(dt,lhCfg());
+  },
+  lhGen(mode){
+    if(!isAdminU())return;
+    const g=id=>document.getElementById(id),c=lhCfg();
+    const d={id:"L"+Date.now(),gender:g("lhfG").value,name:g("lhfN").value.trim().replace(/\s+/g," "),relType:g("lhfRT").value,relName:g("lhfRN").value.trim(),empId:g("lhfE").value.trim(),desig:g("lhfD").value.trim(),dept:g("lhfDp").value.trim(),reason:g("lhfR").value,from:g("lhfF").value,to:g("lhfT").value,conduct:g("lhfC").value,date:g("lhfDt").value,refNo:g("lhfRef").value.trim(),signerId:g("lhfS").value,stamp:g("lhfSt").checked,sign:g("lhfSg").checked,at:Date.now(),by:state.currentUser?state.currentUser.name:""};
+    if(!d.name||!d.desig||!d.from||!d.date||!d.refNo||(d.reason!=="working"&&!d.to)){alert("Naam, Designation, Joining date, Last working date, Letter date aur Ref No. bharna zaroori hai");return;}
+    if(d.reason!=="working"&&d.to<d.from){alert("Last working date joining date se pehle nahi ho sakti");return;}
+    const sg=c.signers.find(x=>x.id===d.signerId)||c.signers[0];d.signerName=sg.name;d.signerDesig=sg.desig;
+    if(mode==="print"){
+      if(c.letters.some(l=>l.refNo===d.refNo)&&!confirm("Ye Ref. No. ("+d.refNo+") pehle issue ho chuka hai. Phir bhi banau?"))return;
+      c.letters.push(d);lhSave(c,false);
+      try{if(typeof auditEvent==="function")auditEvent("Experience Letter",d.refNo+" — "+d.name);}catch(e){}
+      this.lhClose();
+      if(state.activeTab==="letterhead")renderTabContent();
+      lhShow(d,true);
+    }else lhShow(d,false);
+  },
+  lhReprint(id){const l=lhCfg().letters.find(x=>x.id===id);if(l)lhShow(l,true);},
+  lhDelLetter(id){
+    if(!isAdminU())return;const c=lhCfg(),l=c.letters.find(x=>x.id===id);if(!l)return;
+    if(!confirm(l.refNo+" ("+l.name+") register se hata du?"))return;
+    c.letters=c.letters.filter(x=>x.id!==id);lhSave(c);
   }
 };
 
@@ -8658,7 +8895,7 @@ function renderPayWorkersTab(){
   const w=ed||{name:"",relType:"",relName:"",pfOn:false,uan:"",pfFrom:"",team:"Company",grp:1,joinMonth:payLocalDate().slice(0,7),type:"hourly",rate:"",fixed:"",mode:"bank",ac:"",ifsc:"",bank:"",active:true};
   const rows=payWorkersSorted("All").map(function(x,i){
     const amt=x.type==="hourly"?payFmt(x.rate).replace(".00","")+" / 12 hrs":x.type==="perDay"?payFmt(x.rate).replace(".00","")+" / din (fix)":x.type==="fixed"?payFmt(x.fixed)+" / mahina":x.type==="fixedHidden"?"🔒 chhupa":"—";
-    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td style="white-space:nowrap;font-weight:700;color:#1a237e">${esc(x.empId||"—")}</td><td><b>${esc(x.name)}</b>${x.relName?`<div style="font-size:10px;color:#666">${esc(x.relType||"C/O")}: ${esc(x.relName)}</div>`:""}${x.pfOn?` <span style="font-size:10px;background:#6a1b9a;color:#fff;border-radius:6px;padding:0 5px">PF</span>`:""}</td><td>${esc(x.team)}${x.team==="Company"?` <span style="font-size:10px;color:#888">(list ${x.grp||1})</span>`:""}${x.joinMonth?`<div style="font-size:10px;color:#888">shuru: ${esc(payMonthName(x.joinMonth))}</div>`:""}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?`❌${x.leftMonth?`<div style="font-size:10px;color:#c62828">${esc(payMonthName(x.leftMonth))} se band</div>`:""}`:"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
+    return`<tr${x.active===false?` style="opacity:.55"`:""}><td>${i+1}</td><td style="white-space:nowrap;font-weight:700;color:#1a237e">${esc(x.empId||"—")}</td><td><b>${esc(x.name)}</b>${x.relName?`<div style="font-size:10px;color:#666">${esc(x.relType||"C/O")}: ${esc(x.relName)}</div>`:""}${x.pfOn?` <span style="font-size:10px;background:#6a1b9a;color:#fff;border-radius:6px;padding:0 5px">PF</span>`:""}</td><td>${esc(x.team)}${x.team==="Company"?` <span style="font-size:10px;color:#888">(list ${x.grp||1})</span>`:""}${x.joinMonth?`<div style="font-size:10px;color:#888">shuru: ${esc(payMonthName(x.joinMonth))}</div>`:""}</td><td>${esc(PAY_TYPES[x.type]||x.type)}</td><td>${amt}</td><td>${x.type==="attOnly"||x.type==="fixedHidden"?"":x.mode==="bank"?`${esc(x.ac||"")}<div style="font-size:10px;color:#666">${esc(x.ifsc||"")} · ${esc(x.bank||"")}</div>`:"CASH"}</td><td>${x.active===false?`❌${x.leftMonth?`<div style="font-size:10px;color:#c62828">${esc(payMonthName(x.leftMonth))} se band</div>`:""}`:"✅"}</td><td style="white-space:nowrap"><button class="btn btn-sm btn-secondary" title="Experience Letter" onclick="App.lhOpen(${x.id})">📄</button> <button class="btn btn-sm btn-primary" onclick="App.payEditWorker(${x.id})">✏️</button> <button class="btn btn-sm btn-danger" onclick="App.payDeleteWorker(${x.id})">🗑️</button></td></tr>`;
   }).join("")||`<tr><td colspan="9" style="text-align:center;color:#999;padding:20px">Koi worker nahi</td></tr>`;
   return`${paySubNav("payWorkers")}<div class="card"><div class="card-title">${ed?"✏️ Worker Edit":"➕ Naya Worker"}</div><div class="card-body">
     <div class="grid2"><div><label class="lbl">Employee ID (auto — kabhi dobara kisi aur ko nahi milti)</label><input class="inp" value="${ed?esc(ed.empId||"(save par milegi)"):"Save karne par auto milegi"}" readonly style="background:#f5f5f5;font-weight:800"></div><div><label class="lbl">Naam *</label><input class="inp" id="pwName" value="${esc(w.name)}"></div>
@@ -9178,6 +9415,7 @@ Object.assign(App,LoginUnlockApp);
 Object.assign(App,PayPfApp);
 Object.assign(App,StoreMouldApp);
 Object.assign(App,FestivalApp);
+Object.assign(App,LetterApp);
 Object.assign(App,StBarApp);
 Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
