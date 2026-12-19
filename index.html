@@ -806,6 +806,7 @@ function tabAllowed(tab){
   if(PAY_ENTRY_TABS.includes(tab))return payCanEntry();
   if(tab==="userManagement"||tab==="recycleBin"||tab==="yearEnd"||tab==="auditLog"||tab==="periodReport"||tab==="festivalIntro"||tab==="letterhead"||PAY_TAB_KEYS.includes(tab))return false;
   if(["accParty","accBills","accPay","accRates","accOut"].includes(tab))return canAcc();
+  if(tab==="mtLabels")return can("mtPending")||can("mtPacking");
   if(tab==="creditNote"||tab==="debitNote")return can("invoice");
   if(tab==="store")return can("store")||can("storeMould");
   return can(tab);
@@ -2297,7 +2298,7 @@ function shellHtml(){
     {key:"stockSummary",label:"📊 Stock Summary",perm:"stockSummary"},{key:"dispatch",label:"🚚 Dispatch",perm:"dispatch"},
     {key:"dispatchRegister",label:"📋 Dispatch Register",perm:"dispatchRegister"},{key:"gatePass",label:"🚪 Gate Pass",perm:"gatePass"},{key:"po",label:"📝 PO",perm:"po"},
     {key:"pendingOrder",label:"⏳ Pending Orders",perm:"pendingOrder"},{key:"orderVsAvailable",label:"📦 Order vs Available",perm:"orderVsAvailable"},{key:"mtPo",label:"🏪 MT PO",perm:"mtPo"},
-    {key:"mtDispatch",label:"🏪 MT Dispatch",perm:"mtDispatch"},{key:"mtPending",label:"🏪 MT Pending",perm:"mtPending"},
+    {key:"mtDispatch",label:"🏪 MT Dispatch",perm:"mtDispatch"},{key:"mtPending",label:"🏪 MT Pending",perm:"mtPending"},{key:"mtLabels",label:"🏷️ MT Labels",perm:"mtPending"},
     {key:"mtPacking",label:"🏭 MT Packing",perm:"mtPacking"},
     {key:"mtVehReq",label:"🚛 MT Vehc Req",perm:"mtVehReq"},
     {key:"planner",label:"🧮 Planner",perm:"planner"},
@@ -2314,7 +2315,7 @@ function shellHtml(){
     {k:"packingDept",label:"📦 PACKING DEPT",keys:["packing","pendingStock","stockSummary","planner","mouldPlanner"]},
     {k:"dispatchGrp",label:"🚚 DISPATCH",keys:["dispatch","dispatchRegister","gatePass","invoice","creditNote","debitNote"]},
     {k:"ordersGrp",label:"📝 ORDERS",keys:["po","pendingOrder","orderVsAvailable"]},
-    {k:"mtGrp",label:"🏪 MT",keys:["mtPo","mtDispatch","mtPending","mtPacking","mtVehReq","mtPlanner","mtSalesDashboard","mtReport"]},
+    {k:"mtGrp",label:"🏪 MT",keys:["mtPo","mtDispatch","mtPending","mtLabels","mtPacking","mtVehReq","mtPlanner","mtSalesDashboard","mtReport"]},
     {k:"storeGrp",label:"🏬 STORE/REPORTS",keys:["store","inventoryStock","canMake","mouldList","productionReport","minStock","programStock"]},
     {k:"accGrp",label:"💰 ACCOUNTS",keys:["accParty","accBills","accPay","accRates","accOut"]},
     {k:"payGrp",label:"👷 PAYROLL",keys:["payEntry","paySumDaily","payroll","paySummary","payBonus","payAdvance","payWorkers","payPf"]},
@@ -2363,7 +2364,7 @@ function renderTabContent(){
   const fns={packing:renderPackingTab,pendingStock:renderPendingStockTab,stockSummary:renderStockSummaryTab,
     dispatch:renderDispatchTab,dispatchRegister:renderDispatchRegisterTab,gatePass:renderGatePassTab,po:renderPOTab,
     pendingOrder:renderPendingOrderTab,orderVsAvailable:renderOrderVsAvailableTab,mtPo:renderMTPoTab,mtDispatch:renderMTDispatchTab,
-    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,mouldList:renderMouldListTab,festivalIntro:renderFestivalIntroTab,letterhead:renderLetterheadTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab,payPf:renderPayPfTab};
+    mtPending:renderMTPendingTab,mtPacking:renderMTPackingTab,mtVehReq:renderMtVehReqTab,planner:renderPlannerTab,mouldPlanner:renderMouldPlannerTab,mouldList:renderMouldListTab,festivalIntro:renderFestivalIntroTab,letterhead:renderLetterheadTab,mtLabels:renderMtLabelsTab,store:renderStoreTab,inventoryStock:renderInventoryStockTab,canMake:renderCanMakeTab,yearEnd:renderYearEndTab,accParty:renderAccPartyTab,accBills:renderAccBillsTab,accPay:renderAccPayTab,accOut:renderAccOutTab,accRates:renderAccRatesTab,invoice:renderInvoiceTab,creditNote:renderCreditNoteTab,debitNote:renderDebitNoteTab,productionReport:renderProductionReportTab,home:renderHomeTab,minStock:renderMinStockTab,mtReport:renderMtReportTab,programStock:renderProgramStockTabV2,mtPlanner:renderMtPlannerTab,mtSalesDashboard:renderMtSalesDashboardTab,userManagement:renderUserManagementTab,recycleBin:renderRecycleBinTab,auditLog:renderAuditLogTab,periodReport:renderPeriodReportTab,payEntry:renderPayEntryTab,paySumDaily:renderPaySumDailyTab,payroll:renderPayrollTab,paySummary:renderPaySummaryTab,payBonus:renderPayBonusTab,payAdvance:renderPayAdvanceTab,payWorkers:renderPayWorkersTab,payPf:renderPayPfTab};
   el.innerHTML=(fns[state.activeTab]||(() =>""))();
   ownerSanitize();
   const mr=document.getElementById("modalRoot");if(mr)mr.innerHTML=renderItemMasterModal()+renderMtItemModal();
@@ -3848,6 +3849,250 @@ const LetterApp={
     if(!isAdminU())return;const c=lhCfg(),l=c.letters.find(x=>x.id===id);if(!l)return;
     if(!confirm(l.refNo+" ("+l.name+") register se hata du?"))return;
     c.letters=c.letters.filter(x=>x.id!==id);lhSave(c);
+  }
+};
+
+// ══════════ 🏷️ MT LABELS (MRP 50x50 + Box 100x150, thermal roll) ══════════
+const C128P=["212222","222122","222221","121223","121322","131222","122213","122312","132212","221213","221312","231212","112232","122132","122231","113222","123122","123221","223211","221132","221231","213212","223112","312131","311222","321122","321221","312212","322112","322211","212123","212321","232121","111323","131123","131321","112313","132113","132311","211313","231113","231311","112133","112331","132131","113123","113321","133121","313121","211331","231131","213113","213311","213131","311123","311321","331121","312113","312311","332111","314111","221411","431111","111224","111422","121124","121421","141122","141221","112214","112412","122114","122411","142112","142211","241211","221114","413111","241112","134111","111242","121142","121241","114212","124112","124211","411212","421112","421211","212141","214121","412121","111143","111341","131141","114113","114311","411113","411311","113141","114131","311141","411131","211412","211214","211232"];
+function c128Pat(txt){
+  txt=String(txt||"");if(!txt)return"";
+  const codes=[];
+  if(/^\d{2,}$/.test(txt)){
+    let i=0;
+    if(txt.length%2){codes.push(104,txt.charCodeAt(0)-32,99);i=1;}else codes.push(105);
+    for(;i<txt.length;i+=2)codes.push(+txt.slice(i,i+2));
+  }else{
+    codes.push(104);
+    for(const ch of txt){const c=ch.charCodeAt(0);if(c<32||c>126)return"";codes.push(c-32);}
+  }
+  let sum=codes[0];for(let i=1;i<codes.length;i++)sum+=codes[i]*i;
+  codes.push(sum%103);
+  return codes.map(c=>C128P[c]).join("")+"2331112";
+}
+function c128Svg(txt){
+  const pat=c128Pat(txt);if(!pat)return"";
+  const q=10;let x=q,bars="",bar=true;
+  for(const d of pat){const w=+d;if(bar)bars+=`<rect x="${x}" y="0" width="${w}" height="1"/>`;x+=w;bar=!bar;}
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${x+q} 1" preserveAspectRatio="none" shape-rendering="crispEdges" style="display:block;width:100%;height:100%" fill="#000">${bars}</svg>`;
+}
+const MTL_CO={name:"JIMIT PET LLP",addr1:"Servey no. 801,P.no. 23, Godal faliya, Nahuli, Umbergaon,",addr2:"Nahuli, Valsad, Gujarat - 396105 customer care no.: 7021144093",email:"email id:jimitexp@gmail.com",mfdAddr:"Jimit Pet LLP, Servey no. 801, P. No. 23, Godal Faliya, Nahuli, Umbergaon, Valsad, Gujarat - 396105",vendor:"129134",made:"MADE IN INDIA",commodity:"Plastic Container",gen:"Container",dept:"HOME",mrpTpl:{AVENUE:"avMrp",STYLE:"mrpSp"},boxTpl:{AVENUE:"avBox",STYLE:"stBox"},defMrp:"mrpSp",defBox:"avBox"};
+const MTL_T={
+  avMrp:{name:"Avenue — MRP label",kind:"mrp",f:[["desc","Item naam"],["ean","Barcode / EAN"],["mfg","Mfg Month/Year"],["mrp","MRP ₹"],["usp","Unit Sale Price ₹ (Per Number)"],["netQty","Net Quantity"],["cap","Capacity"],["gen","Generic Name"]]},
+  mrpSp:{name:"MRP + SP label",kind:"mrp",f:[["desc","Item naam"],["cap","Capacity"],["ean","Barcode / EAN"],["mfg","Mfg Month/Year"],["mrp","MRP ₹"],["sp","SP ₹"],["netQty","Net Quantity"]]},
+  avBox:{name:"Avenue — Box label",kind:"box",f:[["commodity","Name of Commodity"],["retail","Retail Packs (box me)"],["netQty","Net Qty (har pack me)"],["cap","Capacity"],["ean","EAN / Barcode"],["art","Art. Code"],["desc","Art. Desc"],["vendor","Vendor Code"],["gw","GW (kg)"],["mrpTxt","MRP"],["mcode","Month code (jaise I-26)"]]},
+  stBox:{name:"Style — Box label",kind:"box",f:[["ean","Barcode / Number"],["dept","Department (HOME)"],["cat","Category (PL_BOTTLE)"],["sdesc","Style article naam"],["color","Colour (MULTI)"],["po","PO text"],["setq","SET QTY (jaise 36 N)"]]}
+};
+const MTL_KEEP=["netQty","cap","gen","art","gw","dept","cat","sdesc","color"];
+const MTL_MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+function mtlStore(){return(state.appSettings&&state.appSettings.mtLabels)||{co:{},items:{}};}
+function mtlSave(st){
+  state.appSettings=Object.assign({},state.appSettings||{},{mtLabels:st});
+  persist("app_settings",state.appSettings);
+}
+function mtlCo(){return Object.assign({},MTL_CO,mtlStore().co||{});}
+function mtlMt(){if(!temp.mtl)temp.mtl={kind:"mrp",ym:payLocalDate().slice(0,7),div:"",dc:"",po:"",q:"",sel:{},qty:{},tpl:{},ov:{},open:{},manual:[]};return temp.mtl;}
+function mtlRows(){
+  const out=[],pos=state.mtPos||[];
+  getMtPendingRows().forEach(r=>{
+    const po=pos.find(p=>p.id===r.poId),ln=po&&(po.items||[]).find(i=>i.id===r.itemId);
+    let mid=ln&&ln.mtItemId;
+    if(!mid){const m=(state.mtItems||[]).find(i=>i.itemDesc===r.itemDesc);mid=m&&m.id;}
+    out.push({key:r.poId+"|"+r.itemId,poId:r.poId,poNo:r.poNo,dc:r.dc,poDate:r.poDate,itemId:mid,itemDesc:r.itemDesc,pendBox:r.pendBox,pendPcs:r.pendPcs});
+  });
+  mtlMt().manual.forEach(m=>{const it=(state.mtItems||[]).find(i=>String(i.id)===String(m.itemId));if(it)out.push({key:m.key,manual:true,poNo:m.poNo||"",dc:"",poDate:"",itemId:it.id,itemDesc:it.itemDesc,pendBox:0,pendPcs:0});});
+  return out;
+}
+function mtlDivOf(r){const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId));return String((it&&it.division)||"").trim();}
+function mtlTplOf(r){
+  const M=mtlMt(),co=mtlCo();
+  if(M.tpl[r.key])return M.tpl[r.key];
+  const d=mtlDivOf(r).toUpperCase();
+  const map=M.kind==="mrp"?co.mrpTpl:co.boxTpl;
+  return (map&&map[d])||(M.kind==="mrp"?co.defMrp:co.defBox);
+}
+function mtlCopies(r){
+  const M=mtlMt();if(M.qty[r.key]!=null&&M.qty[r.key]!=="")return Number(M.qty[r.key])||0;
+  const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId))||{},ppb=Number(it.pcsPerBox)||0;
+  if(M.kind==="mrp")return r.pendPcs>0?r.pendPcs:(r.pendBox>0&&ppb?r.pendBox*ppb:0);
+  return r.pendBox>0?r.pendBox:(r.pendPcs>0&&ppb?Math.ceil(r.pendPcs/ppb):0);
+}
+function mtlVals(r){
+  const M=mtlMt(),st=mtlStore(),co=mtlCo(),li=(st.items&&st.items[r.itemId])||{};
+  const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId))||{};
+  const name=r.itemDesc||it.itemDesc||"";
+  const mm=name.match(/(\d+(?:\.\d+)?)\s*(ML|LTR|GM|KG)/i),pk=name.match(/X\s*(\d+)\s*P\b/i);
+  const n=pk?+pk[1]:1,cap=mm?mm[1]+" "+mm[2].toLowerCase()+(n>1?" each":""):"";
+  const f2=v=>(v===""||v==null||!isFinite(Number(v)))?"":Number(v).toFixed(2);
+  const p=String(M.ym||"").split("-"),yy=p[0]||"",mo=+p[1]||1;
+  const mfg=M.kind==="mrp"&&mtlTplOf(r)==="avMrp"?String(mo).padStart(2,"0")+"/"+yy:MTL_MON[mo-1]+". "+yy;
+  const mrpN=Number(it.mrp),ppb=Number(it.pcsPerBox)||"";
+  const fy=lhFyOf(r.poDate&&/^\d{4}-\d{2}-\d{2}$/.test(r.poDate)?r.poDate:payLocalDate()).slice(2);
+  const d={desc:name,ean:String(it.eanNo||r.eanNo||""),mfg,mrp:f2(it.mrp),usp:it.offerPrice!==""&&it.offerPrice!=null?f2(Number(it.offerPrice)/n):"",sp:f2(it.offerPrice),netQty:n+"N",cap,gen:co.gen,
+    commodity:co.commodity,retail:String(ppb),art:"",vendor:co.vendor,gw:"",mrpTxt:isFinite(mrpN)&&it.mrp!==""?(Number.isInteger(mrpN)?String(mrpN):mrpN.toFixed(2)):"",mcode:"ABCDEFGHIJKL"[mo-1]+"-"+yy.slice(2),
+    dept:co.dept,cat:/bottle/i.test(name)?"PL_BOTTLE":/jar/i.test(name)?"PL_JAR":"",sdesc:name,color:"MULTI",po:r.poNo?"PO/"+r.poNo+"/"+fy:"",setq:ppb?ppb+" N":""};
+  MTL_KEEP.forEach(k=>{if(li[k]!=null&&li[k]!=="")d[k]=li[k];});
+  Object.assign(d,M.ov[r.key]||{});
+  return d;
+}
+// ── label design (design px: 50x50mm = 650x650 | 100x150mm = 500x750) ──
+function mtlFit(t,fs,st){return`<div class="fit" data-fs="${fs}" style="font-size:${fs}px;${st||""}">${t}</div>`;}
+function mtlBc(v,w,h,m){const s=c128Svg(v);return s?`<div style="margin:${m||"0 auto"};width:${w}px;height:${h}px">${s}</div>`:`<div style="height:${h}px"></div>`;}
+function mtlLabel(tpl,v,co){
+  const e=esc,B="font-weight:700;";
+  const foot=(fs)=>mtlFit("Manufactured,Packed, Marketed By and Customer care executive  address",fs.a,B)+mtlFit(e(co.name),fs.b,B+"letter-spacing:.1em;padding-left:90px")+mtlFit(e(co.addr1),fs.c,B+"padding-left:6px")+mtlFit(e(co.addr2),fs.c,B+"padding-left:6px")+mtlFit(e(co.email),fs.c,B+"padding-left:6px");
+  if(tpl==="avMrp")return`<div class="lbl k50"><div class="in" style="width:650px;height:650px;padding:12px 18px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+    ${mtlFit(e(v.desc),31,B+"text-align:center")}${mtlBc(v.ean,430,60,"4px auto 0")}${mtlFit(e(v.ean),30,B+"text-align:center;margin-bottom:4px")}
+    ${mtlFit("Month &amp; Year for Mfg.:"+e(v.mfg),34,B+"padding-left:30px")}
+    ${mtlFit("MRP:₹ "+e(v.mrp)+" (Incl. of all taxes)",31,B+"padding-left:30px")}
+    ${mtlFit("Unit Sale Price :₹ "+e(v.usp)+" Per Number",30,B+"padding-left:20px")}
+    ${mtlFit("Individual Pieces Not Meant For Retail Sale",24,B+"padding-left:20px;margin:2px 0 6px")}
+    ${mtlFit("Net Quantity:"+e(v.netQty),33,B+"padding-left:120px")}${mtlFit("Capacity :"+e(v.cap),33,B+"padding-left:110px")}${mtlFit("Generic Name : "+e(v.gen),33,B+"padding-left:110px;margin-bottom:6px")}
+    ${foot({a:20,b:30,c:17})}${mtlFit(e(co.made),44,B+"text-align:center;margin-top:2px")}</div></div>`;
+  if(tpl==="mrpSp")return`<div class="lbl k50"><div class="in" style="width:650px;height:650px;padding:10px 14px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-between">
+    ${mtlFit(e(v.desc),38,B+"text-align:center")}${mtlFit("Capacity : "+e(v.cap),28,B+"text-align:center")}${mtlBc(v.ean,520,62,"4px auto 0")}${mtlFit(e(v.ean),36,B+"text-align:center;margin-bottom:2px")}
+    ${mtlFit("Month &amp; Year for Mfg.:"+e(v.mfg),34,B+"padding-left:6px")}
+    ${mtlFit("MRP: ₹ "+e(v.mrp)+" (Incl. of all taxes)",34,B+"padding-left:6px")}
+    ${mtlFit("SP : ₹ "+e(v.sp)+" (Incl. of all taxes)",34,B+"padding-left:6px")}
+    ${mtlFit("Net Quantity:"+e(v.netQty),40,B+"padding-left:150px;margin-bottom:4px")}
+    ${foot({a:21,b:36,c:19})}${mtlFit(e(co.made),42,B+"text-align:center;margin-top:2px")}</div></div>`;
+  if(tpl==="avBox"){
+    const bd="border-bottom:3px solid #000;",c=(x,fs)=>mtlFit(x,fs,B);
+    return`<div class="lbl k100"><div class="in" style="width:500px;height:750px;padding:8px 10px 10px;box-sizing:border-box;border:2px solid #000">
+    ${c("WHOLESALE PACKAGE",26).replace("font-weight:700;","font-weight:700;text-align:center;")}
+    <div style="border-top:3px solid #000;${bd}padding:3px 6px">${c("Name Of Commodity : "+e(v.commodity),27)}</div>
+    <div style="${bd}padding:6px 6px;font-size:24px;line-height:1.25;font-weight:700">Mfd. &amp; Pkd. by : ${e(v.commodity?co.mfdAddr:co.mfdAddr)}</div>
+    <div style="${bd}padding:6px 6px;font-weight:700"><div style="font-size:25px">Net Quantity : <span style="font-size:26px">${e(v.retail)} Retail Packs</span></div><div style="font-size:25px">1 Retails pack</div><div class="fit" data-fs="25" style="font-size:25px;white-space:nowrap">(${e(String(v.netQty).replace(/N$/i," N"))} Container x ${e(v.cap)})</div></div>
+    <div style="display:grid;grid-template-columns:55% 45%;${bd}"><div style="padding:6px;border-right:3px solid #000">${c("EAN - <span style='font-size:30px'>"+e(v.ean)+"</span>",24)}</div><div style="padding:6px">${c("<span style='font-size:16px'>ART.<br>CODE</span> <span style='font-size:30px'>"+e(v.art)+"</span>",24)}</div></div>
+    <div style="${bd}padding:6px">${c("<span style='font-size:16px'>ART. DESC.</span> "+e(v.desc),27)}</div>
+    <div style="display:grid;grid-template-columns:60% 40%;${bd}"><div style="padding:4px 6px;border-right:3px solid #000">${c("<span style='font-size:14px'>VENDOR<br>CODE</span> "+e(v.vendor),24)}</div><div style="padding:4px 8px">${c("GW <span style='font-size:28px'>"+e(v.gw)+"</span>",22)}</div></div>
+    <div style="display:grid;grid-template-columns:60% 40%;${bd}"><div style="padding:2px 6px;border-right:3px solid #000">${c(e(v.mrpTxt),28)}</div><div style="padding:2px 8px">${c(e(v.mcode),28)}</div></div>
+    ${mtlBc(v.ean,400,140,"22px auto 0")}${c(e(v.ean),44).replace("font-weight:700;","font-weight:700;text-align:center;")}</div></div>`;
+  }
+  if(tpl==="stBox"){
+    const c=(x,fs,st)=>mtlFit(x,fs,B+"text-align:center;"+(st||""));
+    return`<div class="lbl k100"><div class="in" style="width:500px;height:750px;padding:26px 24px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:space-around">
+    ${mtlBc(v.ean,440,120,"0 auto")}${c(e(v.ean),38,"margin:10px 0 14px")}${c(e(v.dept),40,"letter-spacing:.12em;margin-bottom:12px")}${c(e(v.cat),32,"margin-bottom:12px")}${c(e(v.sdesc),32,"margin-bottom:12px")}${c(e(v.color),40,"letter-spacing:.12em;margin-bottom:12px")}${c(e(v.po),32,"margin-bottom:12px")}${c("SET QTY : "+e(v.setq),34)}</div></div>`;
+  }
+  return"";
+}
+function mtlDoc(kind,list,auto){
+  const co=mtlCo(),mm=kind==="mrp"?[50,50,650,650]:[100,150,500,750],k=(mm[0]*3.7795275591/mm[2]).toFixed(5);
+  let body="";
+  list.forEach(x=>{const h=mtlLabel(x.tpl,x.v,co);for(let i=0;i<x.copies;i++)body+=h;});
+  return`<!DOCTYPE html><html><head><meta charset="utf-8"><title>MT Labels</title><style>
+@page{size:${mm[0]}mm ${mm[1]}mm;margin:0}*{box-sizing:border-box}
+html,body{margin:0;padding:0}body{background:#cfd8dc;font-family:"Arial Narrow","Liberation Sans Narrow",Arial,Helvetica,sans-serif;color:#000;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.bar{position:sticky;top:0;z-index:5;background:#1a237e;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;font-size:14px}
+.bar button{background:#fff;color:#1a237e;border:0;border-radius:6px;padding:7px 16px;font-weight:bold;cursor:pointer}
+.wrap{display:flex;flex-wrap:wrap;gap:16px;padding:16px;justify-content:center}
+.lbl{position:relative;overflow:hidden;background:#fff;width:${mm[0]}mm;height:${mm[1]}mm;break-after:page;page-break-after:always}
+.lbl .in{position:absolute;left:0;top:0;transform-origin:0 0;transform:scale(${k})}
+.fit{display:block;white-space:nowrap;line-height:1.12}
+@media screen{.lbl{zoom:${kind==="mrp"?2.4:1.6};box-shadow:0 2px 10px rgba(0,0,0,.35)}}
+@media print{body{background:#fff}.bar{display:none}.wrap{display:block;padding:0}.lbl{zoom:1}.lbl:last-child{break-after:auto;page-break-after:auto}}
+</style></head><body>
+<div class="bar"><button onclick="window.print()">🖨️ Print</button><span>${list.reduce((a,x)=>a+x.copies,0)} label · ${kind==="mrp"?"50 x 50 mm":"100 x 150 mm"} · Print dialog me paper size ye hi rakho, Margins: None, Scale: 100%</span></div>
+<div class="wrap">${body}</div>
+<script>(function(){var cache={};function fit(){var els=document.querySelectorAll(".fit");for(var i=0;i<els.length;i++){var el=els[i],fs=parseFloat(el.getAttribute("data-fs")),key=el.textContent+"|"+fs+"|"+el.clientWidth+"|"+el.style.paddingLeft;if(cache[key]){el.style.fontSize=cache[key]+"px";continue;}el.style.fontSize=fs+"px";var sw=el.scrollWidth,cw=el.clientWidth;if(sw>cw+1){fs=Math.max(8,fs*cw/sw*0.985);el.style.fontSize=fs+"px";}cache[key]=fs;}}
+window.addEventListener("load",function(){fit();${auto?"setTimeout(function(){window.print();},700);":""}});window.onbeforeprint=fit;})();<\/script></body></html>`;
+}
+function mtlVisible(){
+  const M=mtlMt();
+  return mtlRows().filter(r=>(!M.div||mtlDivOf(r)===M.div)&&(!M.dc||r.dc===M.dc)&&(!M.po||r.poNo===M.po)&&(!M.q||(r.itemDesc||"").toLowerCase().includes(M.q.toLowerCase())||String(r.poNo).toLowerCase().includes(M.q.toLowerCase())));
+}
+function renderMtLabelsTab(){
+  const M=mtlMt(),all=mtlRows(),rows=mtlVisible(),co=mtlCo();
+  const divs=[...new Set([...(state.mtDivisions||[]),...all.map(mtlDivOf).filter(Boolean)])];
+  const dcs=[...new Set(all.map(r=>r.dc).filter(Boolean))].sort(),pos=[...new Set(all.map(r=>r.poNo).filter(Boolean))].sort();
+  const tplOpts=Object.keys(MTL_T).filter(k=>MTL_T[k].kind===M.kind);
+  const selN=rows.filter(r=>M.sel[r.key]),tot=selN.reduce((a,r)=>a+mtlCopies(r),0);
+  const sel=(id,cur,opts,fn)=>`<select class="inp" id="${id}" style="width:auto;margin:0" onchange="${fn}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===cur?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
+  const cards=rows.map(r=>{
+    const tk=mtlTplOf(r),T=MTL_T[tk],v=mtlVals(r),open=M.open[r.key],on=!!M.sel[r.key];
+    const fields=open?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #cfd8dc">${T.f.map(f=>`<div><label class="lbl" style="font-size:11px">${esc(f[1])}${MTL_KEEP.includes(f[0])?" <span title='Is item ke liye yaad rahega' style='color:#2e7d32'>●</span>":""}</label><input class="inp" style="margin:0" value="${esc(v[f[0]])}" onchange="App.mtlField('${r.key}','${f[0]}',this.value)"></div>`).join("")}</div><div style="font-size:11px;color:#777;margin-top:6px">● wale fields (capacity, net qty, art code, GW…) is item ke liye yaad rahenge. Baaki sirf is print ke liye badlenge.</div>`:"";
+    return`<div style="border:1px solid ${on?"#3949ab":"#e0e0e0"};background:${on?"#f5f7ff":"#fff"};border-radius:8px;padding:10px 12px;margin-bottom:8px">
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <input type="checkbox" ${on?"checked":""} onchange="App.mtlToggle('${r.key}',this.checked)">
+        <div style="flex:1;min-width:220px"><b>${esc(r.itemDesc)}</b><div style="font-size:12px;color:#666">${r.manual?"➕ Manual":"PO "+esc(r.poNo)+" · "+esc(r.dc||"")+" · Pending: "+r.pendBox+" box / "+r.pendPcs+" pcs"} ${mtlDivOf(r)?"· "+esc(mtlDivOf(r)):""}</div></div>
+        <div>${sel("t_"+r.key,tk,tplOpts.map(k=>[k,MTL_T[k].name]),"App.mtlTpl('"+r.key+"',this.value)")}</div>
+        <div style="white-space:nowrap">Label: <input type="number" min="0" class="inp" style="width:90px;margin:0;display:inline-block" value="${mtlCopies(r)}" onchange="App.mtlQty('${r.key}',this.value)"></div>
+        <button class="btn btn-sm ${open?"btn-primary":"btn-secondary"}" onclick="App.mtlOpen('${r.key}')">✏️ ${open?"Band":"Edit"}</button>
+        ${r.manual?`<button class="btn btn-sm btn-danger" onclick="App.mtlDelManual('${r.key}')">🗑️</button>`:""}
+      </div>${fields}</div>`;
+  }).join("")||`<div style="text-align:center;color:#999;padding:24px">Koi pending item nahi mila</div>`;
+  const itemOpts=(state.mtItems||[]).slice().sort((a,b)=>String(a.itemDesc).localeCompare(String(b.itemDesc))).map(i=>`<option value="${i.id}">${esc(i.itemDesc)}</option>`).join("");
+  const adm=isAdminU();
+  const ci=(id,v)=>`<input class="inp" id="${id}" value="${esc(v)}">`;
+  return`<div class="card"><div class="card-title">🏷️ MT Labels — thermal roll</div><div class="card-body">
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
+      <div><label class="lbl">Label type</label>${sel("mtlKind",M.kind,[["mrp","🏷️ MRP label (piece par) 50×50 mm"],["box","📦 Box label (box par) 100×150 mm"]],"App.mtlKind(this.value)")}</div>
+      <div><label class="lbl">Mfg month</label><input type="month" class="inp" style="margin:0;width:auto" value="${esc(M.ym)}" onchange="App.mtlYm(this.value)"></div>
+      <div><label class="lbl">Division</label>${sel("mtlDiv",M.div,[["","Sab"],...divs.map(d=>[d,d])],"App.mtlF('div',this.value)")}</div>
+      <div><label class="lbl">DC</label>${sel("mtlDc",M.dc,[["","Sab"],...dcs.map(d=>[d,d])],"App.mtlF('dc',this.value)")}</div>
+      <div><label class="lbl">PO</label>${sel("mtlPo",M.po,[["","Sab"],...pos.map(d=>[d,d])],"App.mtlF('po',this.value)")}</div>
+      <div><label class="lbl">Search</label><input class="inp" style="margin:0;width:170px" placeholder="item / PO" value="${esc(M.q)}" onchange="App.mtlF('q',this.value)"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+      <button class="btn btn-sm btn-secondary" onclick="App.mtlAll(true)">☑️ Sab chuno</button><button class="btn btn-sm btn-secondary" onclick="App.mtlAll(false)">Sab hatao</button>
+      <span style="font-size:13px;color:#444">Chune hue: <b>${selN.length}</b> item · <b>${tot}</b> label</span>
+      <span style="flex:1"></span>
+      <button class="btn btn-primary" onclick="App.mtlPrint(false)">👁️ Preview</button><button class="btn btn-success" onclick="App.mtlPrint(true)">🖨️ Print</button>
+    </div>
+    <div style="font-size:12px;color:#666;margin-bottom:10px">Format Division se khud chunta hai (AVENUE → Avenue, STYLE → Style). Row me format badal sakte ho. Label ginti khud pending se bhari hai, badal sakte ho.</div>
+    ${cards}</div></div>
+  <div class="card"><div class="card-title">➕ Pending ke bahar ka item (manual)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
+    <div style="min-width:260px;flex:1"><label class="lbl">Item</label><select class="inp" id="mtlMi" style="margin:0"><option value="">— chuno —</option>${itemOpts}</select></div>
+    <div><label class="lbl">PO no. (Style box label ke liye)</label><input class="inp" id="mtlMpo" style="margin:0;width:170px"></div>
+    <div><label class="lbl">Label ginti</label><input type="number" min="0" class="inp" id="mtlMq" style="margin:0;width:100px"></div>
+    <button class="btn btn-success" onclick="App.mtlAddManual()">➕ Jodo</button></div></div></div>
+  ${adm?`<div class="card"><div class="card-title">⚙️ Label par company ki details</div><div class="card-body"><div class="grid2">
+    <div><label class="lbl">Company naam</label>${ci("mtlcName",co.name)}</div><div><label class="lbl">Vendor Code (Avenue box)</label>${ci("mtlcVen",co.vendor)}</div>
+    <div><label class="lbl">Address line 1</label>${ci("mtlcA1",co.addr1)}</div><div><label class="lbl">Address line 2 (+ customer care)</label>${ci("mtlcA2",co.addr2)}</div>
+    <div><label class="lbl">Email line</label>${ci("mtlcEm",co.email)}</div><div><label class="lbl">Made in</label>${ci("mtlcMade",co.made)}</div>
+    <div><label class="lbl">Mfd &amp; Pkd by (Avenue box)</label>${ci("mtlcMfd",co.mfdAddr)}</div><div><label class="lbl">Name of Commodity / Generic Name</label>${ci("mtlcCom",co.commodity)}</div>
+  </div><div style="margin-top:10px"><button class="btn btn-success" onclick="App.mtlSaveCo()">💾 Save</button></div></div></div>`:""}`;
+}
+const MtLabelApp={
+  mtlKind(v){const M=mtlMt();M.kind=v;M.tpl={};renderTabContent();},
+  mtlYm(v){const M=mtlMt();M.ym=v||M.ym;renderTabContent();},
+  mtlF(k,v){mtlMt()[k]=v;renderTabContent();},
+  mtlToggle(k,on){const M=mtlMt();if(on)M.sel[k]=true;else delete M.sel[k];renderTabContent();},
+  mtlAll(on){const M=mtlMt();M.sel={};if(on)mtlVisible().forEach(r=>{M.sel[r.key]=true;});renderTabContent();},
+  mtlQty(k,v){const M=mtlMt();M.qty[k]=v;renderTabContent();},
+  mtlTpl(k,v){const M=mtlMt();M.tpl[k]=v;renderTabContent();},
+  mtlOpen(k){const M=mtlMt();M.open[k]=!M.open[k];renderTabContent();},
+  mtlField(k,f,v){
+    const M=mtlMt(),r=mtlRows().find(x=>x.key===k);if(!r)return;
+    v=String(v||"").trim();
+    if(MTL_KEEP.includes(f)){
+      const st=JSON.parse(JSON.stringify(mtlStore()));st.items=st.items||{};const li=st.items[r.itemId]=st.items[r.itemId]||{};
+      if(v)li[f]=v;else delete li[f];
+      if(M.ov[k])delete M.ov[k][f];
+      mtlSave(st);
+    }else{M.ov[k]=M.ov[k]||{};M.ov[k][f]=v;}
+  },
+  mtlAddManual(){
+    const id=document.getElementById("mtlMi").value,po=document.getElementById("mtlMpo").value.trim(),q=document.getElementById("mtlMq").value;
+    if(!id){alert("Item chuno");return;}
+    const M=mtlMt(),key="m"+Date.now();M.manual.push({key,itemId:id,poNo:po});M.qty[key]=q||1;M.sel[key]=true;renderTabContent();
+  },
+  mtlDelManual(k){const M=mtlMt();M.manual=M.manual.filter(x=>x.key!==k);delete M.sel[k];renderTabContent();},
+  mtlSaveCo(){
+    if(!isAdminU())return;const g=id=>document.getElementById(id).value.trim(),st=JSON.parse(JSON.stringify(mtlStore()));
+    st.co=Object.assign({},st.co||{},{name:g("mtlcName"),vendor:g("mtlcVen"),addr1:g("mtlcA1"),addr2:g("mtlcA2"),email:g("mtlcEm"),made:g("mtlcMade"),mfdAddr:g("mtlcMfd"),commodity:g("mtlcCom"),gen:g("mtlcCom")});
+    mtlSave(st);showSyncPill("ok","✅ Label details save ho gayi",2500);renderTabContent();
+  },
+  mtlPrint(auto){
+    const M=mtlMt(),rows=mtlVisible().filter(r=>M.sel[r.key]);
+    if(!rows.length){alert("Pehle kam se kam ek item chuno");return;}
+    const list=rows.map(r=>({tpl:mtlTplOf(r),v:mtlVals(r),copies:mtlCopies(r)})).filter(x=>x.copies>0);
+    const tot=list.reduce((a,x)=>a+x.copies,0);
+    if(!tot){alert("Label ginti 0 hai");return;}
+    const miss=rows.filter(r=>!(mtlVals(r).ean)).map(r=>r.itemDesc);
+    if(miss.length&&!confirm("⚠️ In items me EAN / barcode number nahi hai, barcode khali aayega:\n\n"+miss.slice(0,6).join("\n")+"\n\nPhir bhi aage badhu?"))return;
+    if(tot>1500&&!confirm(tot+" label ek saath ban rahe hain. Aage badhu?"))return;
+    const w=window.open("","_blank");if(!w){alert("Popup blocked! Popup allow karo.");return;}
+    w.document.write(mtlDoc(M.kind,list,auto));w.document.close();
   }
 };
 
@@ -6180,7 +6425,7 @@ function renderMTPendingTab(){
   const allIt=[...new Set(activePendingPos.flatMap(p=>(p.items||[]).map(i=>i.itemDesc)))];
   const allPo=[...new Set(activePendingPos.map(p=>p.poNo))];
   const ov=all.filter(r=>r.days!==null&&r.days<0).length,d3=all.filter(r=>r.days!==null&&r.days>=0&&r.days<=3).length,d7=all.filter(r=>r.days!==null&&r.days>3&&r.days<=7).length;
-  return`${mtDivisionSelectorHtml("App.onMtDivisionChange()")}<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px"><div class="stat-card" style="background:#ffebee" onclick="App.toggleMtAlertFilter('overdue')"><div style="font-size:13px;color:#b71c1c;font-weight:600">🔴 Overdue</div><div style="font-size:28px;font-weight:800;color:#b71c1c">${ov}</div></div><div class="stat-card" style="background:#fff3e0" onclick="App.toggleMtAlertFilter('3day')"><div style="font-size:13px;color:#e65100;font-weight:600">🟠 ≤3 Days</div><div style="font-size:28px;font-weight:800;color:#e65100">${d3}</div></div><div class="stat-card" style="background:#fffde7" onclick="App.toggleMtAlertFilter('7day')"><div style="font-size:13px;color:#f57f17;font-weight:600">🟡 ≤7 Days</div><div style="font-size:28px;font-weight:800;color:#f57f17">${d7}</div></div></div>
+  return`${mtDivisionSelectorHtml("App.onMtDivisionChange()")}<div style="text-align:right;margin:-4px 0 10px"><button class="btn btn-primary" onclick="App.switchTab('mtLabels')">🏷️ MT Labels banao</button></div><div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px"><div class="stat-card" style="background:#ffebee" onclick="App.toggleMtAlertFilter('overdue')"><div style="font-size:13px;color:#b71c1c;font-weight:600">🔴 Overdue</div><div style="font-size:28px;font-weight:800;color:#b71c1c">${ov}</div></div><div class="stat-card" style="background:#fff3e0" onclick="App.toggleMtAlertFilter('3day')"><div style="font-size:13px;color:#e65100;font-weight:600">🟠 ≤3 Days</div><div style="font-size:28px;font-weight:800;color:#e65100">${d3}</div></div><div class="stat-card" style="background:#fffde7" onclick="App.toggleMtAlertFilter('7day')"><div style="font-size:13px;color:#f57f17;font-weight:600">🟡 ≤7 Days</div><div style="font-size:28px;font-weight:800;color:#f57f17">${d7}</div></div></div>
   <div class="card"><div class="card-title">📊 DC-wise Pending Summary</div><div class="card-body">${mtPendingDcWiseHtml(all)}</div></div>
   <div class="card"><div class="card-body">${mtPendingMonthlyTrackerHtml(all)}</div></div>`;
 }
@@ -9547,6 +9792,7 @@ Object.assign(App,PayPfApp);
 Object.assign(App,StoreMouldApp);
 Object.assign(App,FestivalApp);
 Object.assign(App,LetterApp);
+Object.assign(App,MtLabelApp);
 Object.assign(App,StBarApp);
 Object.assign(App,AccReplApp);
 // ══ BATCH 1: Home Dashboard, Min Stock & Purchase List, MT Delivery Report, Global Search, Combined Program Check ══
