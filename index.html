@@ -3879,10 +3879,11 @@ const MTL_CO={name:"JIMIT PET LLP",addr1:"Servey no. 801,P.no. 23, Godal faliya,
 const MTL_T={
   avMrp:{name:"Avenue — MRP label",kind:"mrp",f:[["desc","Item naam"],["ean","Barcode / EAN"],["mfg","Mfg Month/Year"],["mrp","MRP ₹"],["usp","Unit Sale Price ₹ (Per Number)"],["netQty","Net Quantity"],["cap","Capacity"],["gen","Generic Name"]]},
   mrpSp:{name:"MRP + SP label",kind:"mrp",f:[["desc","Item naam"],["cap","Capacity"],["ean","Barcode / EAN"],["mfg","Mfg Month/Year"],["mrp","MRP ₹"],["sp","SP ₹"],["netQty","Net Quantity"]]},
-  avBox:{name:"Avenue — Box label",kind:"box",f:[["commodity","Name of Commodity"],["retail","Retail Packs (box me)"],["netQty","Net Qty (har pack me)"],["cap","Capacity"],["ean","EAN / Barcode"],["art","Art. Code"],["desc","Art. Desc"],["vendor","Vendor Code"],["gw","GW (kg)"],["mrpTxt","MRP"],["mcode","Month code (jaise I-26)"]]},
+  avBox:{name:"Avenue — Box label",kind:"box",f:[["title","Upar ka heading"],["commodity","Name of Commodity"],["mfd","Mfd. & Pkd. by (poora text)"],["retail","Net Quantity (jaise 18 Retail Packs)"],["net1","Line 2 (1 Retails pack)"],["net2","Line 3 (2 N Container x 1040 ml each)"],["ean","EAN / Barcode"],["art","Art. Code"],["desc","Art. Desc"],["vendor","Vendor Code"],["gw","GW (kg)"],["mrpTxt","MRP"],["mcode","Month code (jaise I-26)"]]},
   stBox:{name:"Style — Box label",kind:"box",f:[["ean","Barcode / Number"],["dept","Department (HOME)"],["cat","Category (PL_BOTTLE)"],["sdesc","Style article naam"],["color","Colour (MULTI)"],["po","PO text"],["setq","SET QTY (jaise 36 N)"]]}
 };
 const MTL_KEEP=["netQty","cap","gen","art","gw","dept","cat","sdesc","color"];
+const MTL_PERPRINT=["mfg","po","mcode"];
 const MTL_MON=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
 function mtlStore(){return(state.appSettings&&state.appSettings.mtLabels)||{co:{},items:{}};}
 function mtlSave(st){
@@ -3903,13 +3904,21 @@ function mtlRows(){
   return out;
 }
 function mtlDivOf(r){const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId));return String((it&&it.division)||"").trim();}
+function mtlBucket(r,kind){
+  const li=((mtlStore().items||{})[r.itemId])||{};
+  const b=Object.assign({},li[kind||mtlMt().kind]||{});
+  MTL_KEEP.forEach(k=>{if(b[k]==null&&li[k]!=null&&li[k]!=="")b[k]=li[k];});
+  return b;
+}
 function mtlTplOf(r){
   const M=mtlMt(),co=mtlCo();
-  if(M.tpl[r.key])return M.tpl[r.key];
+  if(M.tpl[r.key]&&MTL_T[M.tpl[r.key]])return M.tpl[r.key];
+  const sv=mtlBucket(r)._tpl;if(sv&&MTL_T[sv]&&MTL_T[sv].kind===M.kind)return sv;
   const d=mtlDivOf(r).toUpperCase();
   const map=M.kind==="mrp"?co.mrpTpl:co.boxTpl;
   return (map&&map[d])||(M.kind==="mrp"?co.defMrp:co.defBox);
 }
+function mtlSavedKeys(r){return Object.keys(mtlBucket(r)).filter(k=>k[0]!=="_"&&mtlBucket(r)[k]!=="");}
 function mtlCopies(r){
   const M=mtlMt();if(M.qty[r.key]!=null&&M.qty[r.key]!=="")return Number(M.qty[r.key])||0;
   const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId))||{},ppb=Number(it.pcsPerBox)||0;
@@ -3917,7 +3926,7 @@ function mtlCopies(r){
   return r.pendBox>0?r.pendBox:(r.pendPcs>0&&ppb?Math.ceil(r.pendPcs/ppb):0);
 }
 function mtlVals(r){
-  const M=mtlMt(),st=mtlStore(),co=mtlCo(),li=(st.items&&st.items[r.itemId])||{};
+  const M=mtlMt(),co=mtlCo();
   const it=(state.mtItems||[]).find(i=>String(i.id)===String(r.itemId))||{};
   const name=r.itemDesc||it.itemDesc||"";
   const mm=name.match(/(\d+(?:\.\d+)?)\s*(ML|LTR|GM|KG)/i),pk=name.match(/X\s*(\d+)\s*P\b/i);
@@ -3928,9 +3937,10 @@ function mtlVals(r){
   const mrpN=Number(it.mrp),ppb=Number(it.pcsPerBox)||"";
   const fy=lhFyOf(r.poDate&&/^\d{4}-\d{2}-\d{2}$/.test(r.poDate)?r.poDate:payLocalDate()).slice(2);
   const d={desc:name,ean:String(it.eanNo||r.eanNo||""),mfg,mrp:f2(it.mrp),usp:it.offerPrice!==""&&it.offerPrice!=null?f2(Number(it.offerPrice)/n):"",sp:f2(it.offerPrice),netQty:n+"N",cap,gen:co.gen,
-    commodity:co.commodity,retail:String(ppb),art:"",vendor:co.vendor,gw:"",mrpTxt:isFinite(mrpN)&&it.mrp!==""?(Number.isInteger(mrpN)?String(mrpN):mrpN.toFixed(2)):"",mcode:"ABCDEFGHIJKL"[mo-1]+"-"+yy.slice(2),
+    title:"WHOLESALE PACKAGE",commodity:co.commodity,mfd:co.mfdAddr,retail:ppb?ppb+" Retail Packs":"",net1:"1 Retails pack",net2:"("+n+" N Container x "+(cap||"")+")",art:"",vendor:co.vendor,gw:"",mrpTxt:isFinite(mrpN)&&it.mrp!==""?(Number.isInteger(mrpN)?String(mrpN):mrpN.toFixed(2)):"",mcode:"ABCDEFGHIJKL"[mo-1]+"-"+yy.slice(2),
     dept:co.dept,cat:/bottle/i.test(name)?"PL_BOTTLE":/jar/i.test(name)?"PL_JAR":"",sdesc:name,color:"MULTI",po:r.poNo?"PO/"+r.poNo+"/"+fy:"",setq:ppb?ppb+" N":""};
-  MTL_KEEP.forEach(k=>{if(li[k]!=null&&li[k]!=="")d[k]=li[k];});
+  const sv=mtlBucket(r);
+  Object.keys(sv).forEach(k=>{if(k[0]!=="_"&&!MTL_PERPRINT.includes(k)&&sv[k]!=="")d[k]=sv[k];});
   Object.assign(d,M.ov[r.key]||{});
   return d;
 }
@@ -3959,10 +3969,10 @@ function mtlLabel(tpl,v,co){
     const bd="border-bottom:3px solid #000;",cell="display:flex;align-items:center;justify-content:center;text-align:center;",
       c=(x,fs,st)=>mtlFit(x,fs,B+"text-align:center;width:100%;"+(st||""));
     return`<div class="lbl k100"><div class="in" style="width:500px;height:750px;padding:8px 10px 10px;box-sizing:border-box;border:2px solid #000">
-    <div style="${cell}padding:2px 6px">${c("WHOLESALE PACKAGE",26)}</div>
+    <div style="${cell}padding:2px 6px">${c(e(v.title),26)}</div>
     <div style="border-top:3px solid #000;${bd}${cell}padding:3px 6px">${c("Name Of Commodity : "+e(v.commodity),27)}</div>
-    <div style="${bd}${cell}padding:6px;font-size:24px;line-height:1.25;font-weight:700">Mfd. &amp; Pkd. by : ${e(co.mfdAddr)}</div>
-    <div style="${bd}${cell}flex-direction:column;padding:6px;font-weight:700"><div style="font-size:25px">Net Quantity : <span style="font-size:26px">${e(v.retail)} Retail Packs</span></div><div style="font-size:25px">1 Retails pack</div><div class="fit" data-fs="25" style="font-size:25px;white-space:nowrap;text-align:center;width:100%">(${e(String(v.netQty).replace(/N$/i," N"))} Container x ${e(v.cap)})</div></div>
+    <div style="${bd}${cell}padding:6px;font-size:24px;line-height:1.25;font-weight:700">Mfd. &amp; Pkd. by : ${e(v.mfd)}</div>
+    <div style="${bd}${cell}flex-direction:column;padding:6px;font-weight:700"><div style="font-size:25px">Net Quantity : <span style="font-size:26px">${e(v.retail)}</span></div><div style="font-size:25px">${e(v.net1)}</div><div class="fit" data-fs="25" style="font-size:25px;white-space:nowrap;text-align:center;width:100%">${e(v.net2)}</div></div>
     <div style="display:grid;grid-template-columns:55% 45%;${bd}"><div style="${cell}padding:6px;border-right:3px solid #000">${c("EAN - <span style='font-size:30px'>"+e(v.ean)+"</span>",24)}</div><div style="${cell}padding:6px">${c("<span style='font-size:16px'>ART. CODE</span> <span style='font-size:30px'>"+e(v.art)+"</span>",24)}</div></div>
     <div style="${bd}${cell}padding:6px">${c("<span style='font-size:16px'>ART. DESC.</span> "+e(v.desc),27)}</div>
     <div style="display:grid;grid-template-columns:60% 40%;${bd}"><div style="${cell}padding:6px;border-right:3px solid #000">${c("<span style='font-size:15px'>VENDOR CODE</span> <span style='font-size:30px'>"+e(v.vendor)+"</span>",24)}</div><div style="${cell}padding:6px">${c("GW <span style='font-size:30px'>"+e(v.gw)+"</span>",24)}</div></div>
@@ -4010,15 +4020,16 @@ function renderMtLabelsTab(){
   const selN=rows.filter(r=>M.sel[r.key]),tot=selN.reduce((a,r)=>a+mtlCopies(r),0);
   const sel=(id,cur,opts,fn)=>`<select class="inp" id="${id}" style="width:auto;margin:0" onchange="${fn}">${opts.map(o=>`<option value="${esc(o[0])}" ${o[0]===cur?"selected":""}>${esc(o[1])}</option>`).join("")}</select>`;
   const cards=rows.map(r=>{
-    const tk=mtlTplOf(r),T=MTL_T[tk],v=mtlVals(r),open=M.open[r.key],on=!!M.sel[r.key];
-    const fields=open?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #cfd8dc">${T.f.map(f=>`<div><label class="lbl" style="font-size:11px">${esc(f[1])}${MTL_KEEP.includes(f[0])?" <span title='Is item ke liye yaad rahega' style='color:#2e7d32'>●</span>":""}</label><input class="inp" style="margin:0" value="${esc(v[f[0]])}" onchange="App.mtlField('${r.key}','${f[0]}',this.value)"></div>`).join("")}</div><div style="font-size:11px;color:#777;margin-top:6px">● wale fields (capacity, net qty, art code, GW…) is item ke liye yaad rahenge. Baaki sirf is print ke liye badlenge.</div>`:"";
+    const tk=mtlTplOf(r),T=MTL_T[tk],v=mtlVals(r),open=M.open[r.key],on=!!M.sel[r.key],saved=mtlSavedKeys(r);
+    const fields=open?`<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px;margin-top:10px;padding-top:10px;border-top:1px dashed #cfd8dc">${T.f.map(f=>`<div><label class="lbl" style="font-size:11px">${esc(f[1])}${saved.includes(f[0])?" <span title='Saved — jab tak aap na badlo ye hi chalega' style='color:#2e7d32'>●</span>":""}</label><input class="inp" style="margin:0" value="${esc(v[f[0]])}" onchange="App.mtlField('${r.key}','${f[0]}',this.value)"></div>`).join("")}</div><div style="font-size:11px;color:#777;margin-top:6px">● wale fields aapke bhare hue hain — ye is item ke liye <b>hamesha save</b> rahenge, master ya auto-logic inhe nahi badlega. Jo field khali chhodoge wahan Auto (master se) chalega. Mfg month aur PO text har print ke liye alag hote hain.</div>`:"";
     return`<div style="border:1px solid ${on?"#3949ab":"#e0e0e0"};background:${on?"#f5f7ff":"#fff"};border-radius:8px;padding:10px 12px;margin-bottom:8px">
       <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
         <input type="checkbox" ${on?"checked":""} onchange="App.mtlToggle('${r.key}',this.checked)">
         <div style="flex:1;min-width:220px"><b>${esc(r.itemDesc)}</b><div style="font-size:12px;color:#666">${r.manual?"➕ Manual":"PO "+esc(r.poNo)+" · "+esc(r.dc||"")+" · Pending: "+r.pendBox+" box / "+r.pendPcs+" pcs"} ${mtlDivOf(r)?"· "+esc(mtlDivOf(r)):""}</div></div>
         <div>${sel("t_"+r.key,tk,tplOpts.map(k=>[k,MTL_T[k].name]),"App.mtlTpl('"+r.key+"',this.value)")}</div>
         ${tk==="avBox"?`<div style="white-space:nowrap">Art Code: <input class="inp" style="width:120px;margin:0;display:inline-block;${v.art?"":"border-color:#f9a825;background:#fffde7"}" value="${esc(v.art)}" onchange="App.mtlField('${r.key}','art',this.value)"></div><div style="white-space:nowrap">G.Wt: <input class="inp" style="width:80px;margin:0;display:inline-block;${v.gw?"":"border-color:#f9a825;background:#fffde7"}" value="${esc(v.gw)}" onchange="App.mtlField('${r.key}','gw',this.value)"></div>`:""}<div style="white-space:nowrap">Label: <input type="number" min="0" class="inp" style="width:90px;margin:0;display:inline-block" value="${mtlCopies(r)}" onchange="App.mtlQty('${r.key}',this.value)"></div>
-        <button class="btn btn-sm ${open?"btn-primary":"btn-secondary"}" onclick="App.mtlOpen('${r.key}')">✏️ ${open?"Band":"Edit"}</button>
+        <span style="font-size:12px;padding:2px 8px;border-radius:10px;background:${saved.length?"#e8f5e9":"#eceff1"};color:${saved.length?"#2e7d32":"#607d8b"}">${saved.length?"💾 Saved ("+saved.length+")":"⚙️ Auto"}</span>
+        <button class="btn btn-sm ${open?"btn-primary":"btn-secondary"}" onclick="App.mtlOpen('${r.key}')">✏️ ${open?"Band":"Edit"}</button>${saved.length?` <button class="btn btn-sm btn-secondary" title="Saved values hata kar Auto par" onclick="App.mtlReset('${r.key}')">↺ Auto</button>`:""}
         ${r.manual?`<button class="btn btn-sm btn-danger" onclick="App.mtlDelManual('${r.key}')">🗑️</button>`:""}
       </div>${fields}</div>`;
   }).join("")||`<div style="text-align:center;color:#999;padding:24px">Koi pending item nahi mila</div>`;
@@ -4040,7 +4051,7 @@ function renderMtLabelsTab(){
       <span style="flex:1"></span>
       <button class="btn btn-primary" onclick="App.mtlPrint(false)">👁️ Preview</button><button class="btn btn-success" onclick="App.mtlPrint(true)">🖨️ Print</button>
     </div>
-    <div style="font-size:12px;color:#666;margin-bottom:10px">Format Division se khud chunta hai (AVENUE → Avenue, STYLE → Style). Row me format badal sakte ho. Label ginti khud pending se bhari hai, badal sakte ho.</div>
+    <div style="font-size:12px;color:#666;margin-bottom:10px">Format Division se khud chunta hai (AVENUE → Avenue, STYLE → Style); row me badlo to wo item ke liye save ho jata hai. Jo bhi aap ✏️ Edit me bharoge wo us item ke liye hamesha save rahega; jahan kuch nahi bhara wahan Auto chalega. Label ginti pending se bhari hai, badal sakte ho.</div>
     ${cards}</div></div>
   <div class="card"><div class="card-title">➕ Pending ke bahar ka item (manual)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
     <div style="min-width:260px;flex:1"><label class="lbl">Item</label><select class="inp" id="mtlMi" style="margin:0"><option value="">— chuno —</option>${itemOpts}</select></div>
@@ -4061,17 +4072,29 @@ const MtLabelApp={
   mtlToggle(k,on){const M=mtlMt();if(on)M.sel[k]=true;else delete M.sel[k];renderTabContent();},
   mtlAll(on){const M=mtlMt();M.sel={};if(on)mtlVisible().forEach(r=>{M.sel[r.key]=true;});renderTabContent();},
   mtlQty(k,v){const M=mtlMt();M.qty[k]=v;renderTabContent();},
-  mtlTpl(k,v){const M=mtlMt();M.tpl[k]=v;renderTabContent();},
+  mtlTpl(k,v){
+    const M=mtlMt(),r=mtlRows().find(x=>x.key===k);M.tpl[k]=v;
+    if(r){const st=JSON.parse(JSON.stringify(mtlStore()));st.items=st.items||{};const li=st.items[r.itemId]=st.items[r.itemId]||{};li[M.kind]=li[M.kind]||{};li[M.kind]._tpl=v;mtlSave(st);}
+    renderTabContent();
+  },
   mtlOpen(k){const M=mtlMt();M.open[k]=!M.open[k];renderTabContent();},
   mtlField(k,f,v){
     const M=mtlMt(),r=mtlRows().find(x=>x.key===k);if(!r)return;
     v=String(v||"").trim();
-    if(MTL_KEEP.includes(f)){
-      const st=JSON.parse(JSON.stringify(mtlStore()));st.items=st.items||{};const li=st.items[r.itemId]=st.items[r.itemId]||{};
-      if(v)li[f]=v;else delete li[f];
-      if(M.ov[k])delete M.ov[k][f];
-      mtlSave(st);
-    }else{M.ov[k]=M.ov[k]||{};M.ov[k][f]=v;}
+    if(MTL_PERPRINT.includes(f)){M.ov[k]=M.ov[k]||{};M.ov[k][f]=v;return;}
+    // baaki sab fields is item ke liye hamesha save (jab tak aap khud na badlo)
+    const st=JSON.parse(JSON.stringify(mtlStore()));st.items=st.items||{};
+    const li=st.items[r.itemId]=st.items[r.itemId]||{};li[M.kind]=li[M.kind]||{};
+    if(v)li[M.kind][f]=v;else{delete li[M.kind][f];if(MTL_KEEP.includes(f))delete li[f];}
+    if(M.ov[k])delete M.ov[k][f];
+    mtlSave(st);
+  },
+  mtlReset(k){
+    const M=mtlMt(),r=mtlRows().find(x=>x.key===k);if(!r)return;
+    if(!confirm("Is item ("+r.itemDesc+") ke saare saved "+(M.kind==="mrp"?"MRP":"Box")+" label values hata kar Auto par wapas jau?"))return;
+    const st=JSON.parse(JSON.stringify(mtlStore()));const li=(st.items||{})[r.itemId];
+    if(li){delete li[M.kind];MTL_KEEP.forEach(x=>delete li[x]);}
+    delete M.ov[r.key];delete M.tpl[r.key];mtlSave(st);renderTabContent();
   },
   mtlAddManual(){
     const id=document.getElementById("mtlMi").value,po=document.getElementById("mtlMpo").value.trim(),q=document.getElementById("mtlMq").value;
