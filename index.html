@@ -4206,13 +4206,19 @@ html,body{margin:0;padding:0}body{background:#cfd8dc;font-family:"Arial Narrow",
 <script>(function(){var cache={};function fit(){var els=document.querySelectorAll(".fit");for(var i=0;i<els.length;i++){var el=els[i],fs=parseFloat(el.getAttribute("data-fs")),key=el.textContent+"|"+fs+"|"+el.clientWidth+"|"+el.style.paddingLeft;if(cache[key]){el.style.fontSize=cache[key]+"px";continue;}el.style.fontSize=fs+"px";var sw=el.scrollWidth,cw=el.clientWidth;if(sw>cw+1){fs=Math.max(8,fs*cw/sw*0.985);el.style.fontSize=fs+"px";}cache[key]=fs;}var ins=document.querySelectorAll(".lbl .in");for(var j=0;j<ins.length;j++){var g=ins[j].querySelectorAll(".fit[data-g]");if(g.length<2)continue;var mn=1e9,k;for(k=0;k<g.length;k++)mn=Math.min(mn,parseFloat(g[k].style.fontSize));for(k=0;k<g.length;k++)g[k].style.fontSize=mn+"px";}}
 window.addEventListener("load",function(){fit();${auto?"setTimeout(function(){window.print();},700);":""}});window.onbeforeprint=fit;})();<\/script></body></html>`;
 }
+let _mtlTopInit=false;
+function mtlSyncTop(){
+  const t=document.querySelector(".topbar");
+  if(t)document.documentElement.style.setProperty("--tbh",t.offsetHeight+"px");
+  if(!_mtlTopInit){_mtlTopInit=true;window.addEventListener("resize",mtlSyncTop);}
+}
 function mtlVisible(){
   const M=mtlMt();
-  return mtlRows().filter(r=>(!M.div||mtlDivOf(r)===M.div)&&(!M.dc||r.dc===M.dc)&&(!M.po||r.poNo===M.po)&&(!M.q||(r.itemDesc||"").toLowerCase().includes(M.q.toLowerCase())||String(r.poNo).toLowerCase().includes(M.q.toLowerCase())));
+  const dn=getMtDivisionItemNames(temp.mtDivision);
+  return mtlRows().filter(r=>(!dn||dn.has(r.itemDesc))&&(!M.dc||r.dc===M.dc)&&(!M.po||r.poNo===M.po)&&(!M.q||(r.itemDesc||"").toLowerCase().includes(M.q.toLowerCase())||String(r.poNo).toLowerCase().includes(M.q.toLowerCase())));
 }
 function renderMtLabelsTab(){
   const M=mtlMt(),all=mtlRows(),rows=mtlVisible(),co=mtlCo();
-  const divs=[...new Set([...(state.mtDivisions||[]),...all.map(mtlDivOf).filter(Boolean)])];
   const dcs=[...new Set(all.map(r=>r.dc).filter(Boolean))].sort(),pos=[...new Set(all.map(r=>r.poNo).filter(Boolean))].sort();
   const tplOpts=Object.keys(MTL_T).filter(k=>MTL_T[k].kind===M.kind);
   const selN=rows.filter(r=>M.sel[r.key]),tot=selN.reduce((a,r)=>a+mtlCopies(r),0);
@@ -4234,11 +4240,13 @@ function renderMtLabelsTab(){
   const itemOpts=(state.mtItems||[]).slice().sort((a,b)=>String(a.itemDesc).localeCompare(String(b.itemDesc))).map(i=>`<option value="${i.id}">${esc(i.itemDesc)}</option>`).join("");
   const adm=isAdminU();
   const ci=(id,v)=>`<input class="inp" id="${id}" value="${esc(v)}">`;
-  return`<div class="card"><div class="card-title">🏷️ MT Labels — thermal roll</div><div class="card-body">
+  setTimeout(mtlSyncTop,0);
+  return`<div id="mtlSticky" style="position:${window.innerWidth<760||window.innerHeight<560?"static":"sticky"};top:var(--tbh,92px);z-index:50;background:#f0f4f8;padding:4px 0 2px">
+    ${mtDivisionSelectorHtml("App.onMtDivisionChange()").replace("margin-bottom:14px","margin-bottom:8px")}
+    <div style="background:#fff;border-radius:12px;box-shadow:0 3px 12px rgba(0,0,0,.14);overflow:hidden"><div class="card-title">🏷️ MT Labels — thermal roll</div><div class="card-body" style="padding-bottom:10px">
     <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px">
       <div><label class="lbl">Label type</label>${sel("mtlKind",M.kind,[["mrp","🏷️ MRP label (piece par) 50×50 mm"],["box","📦 Box label (box par) 100×150 mm"]],"App.mtlKind(this.value)")}</div>
       <div><label class="lbl">Mfg month</label><input type="month" class="inp" style="margin:0;width:auto" value="${esc(M.ym)}" onchange="App.mtlYm(this.value)"></div>
-      <div><label class="lbl">Division</label>${sel("mtlDiv",M.div,[["","Sab"],...divs.map(d=>[d,d])],"App.mtlF('div',this.value)")}</div>
       <div><label class="lbl">DC</label>${sel("mtlDc",M.dc,[["","Sab"],...dcs.map(d=>[d,d])],"App.mtlF('dc',this.value)")}</div>
       <div><label class="lbl">PO</label>${sel("mtlPo",M.po,[["","Sab"],...pos.map(d=>[d,d])],"App.mtlF('po',this.value)")}</div>
       <div><label class="lbl">Search</label><input class="inp" style="margin:0;width:170px" placeholder="item / PO" value="${esc(M.q)}" onchange="App.mtlF('q',this.value)"></div>
@@ -4249,8 +4257,9 @@ function renderMtLabelsTab(){
       <span style="flex:1"></span>
       <button class="btn btn-primary" onclick="App.mtlPrint(false)">👁️ Preview</button><button class="btn btn-success" onclick="App.mtlPrint(true)">🖨️ Print</button>
     </div>
-    <div style="font-size:12px;color:#666;margin-bottom:10px">Format Division se khud chunta hai (AVENUE → Avenue, STYLE → Style); row me badlo to wo item ke liye save ho jata hai. Jo bhi aap ✏️ Edit me bharoge wo us item ke liye hamesha save rahega; jahan kuch nahi bhara wahan Auto chalega. Label ginti pending se bhari hai, badal sakte ho.</div>
-    ${cards}</div></div>
+    </div></div></div>
+  <div style="font-size:12px;color:#666;margin:6px 4px 10px">Format Division se khud chunta hai (AVENUE → Avenue, STYLE → Style, VISHAL → Vishal); row me badlo to wo item ke liye save ho jata hai. Jo bhi aap ✏️ Edit me bharoge wo us item ke liye hamesha save rahega; jahan kuch nahi bhara wahan Auto chalega. Label ginti pending se bhari hai, badal sakte ho.</div>
+  <div class="card"><div class="card-body">${cards}</div></div>
   <div class="card"><div class="card-title">➕ Pending ke bahar ka item (manual)</div><div class="card-body"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
     <div style="min-width:260px;flex:1"><label class="lbl">Item</label><select class="inp" id="mtlMi" style="margin:0"><option value="">— chuno —</option>${itemOpts}</select></div>
     <div><label class="lbl">PO no. (Style box label ke liye)</label><input class="inp" id="mtlMpo" style="margin:0;width:170px"></div>
