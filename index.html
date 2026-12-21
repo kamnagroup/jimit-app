@@ -4668,14 +4668,14 @@ const AccReplApp={
 function renderPlannerTab(){
   if(!temp.plannerItems)temp.plannerItems=[];
   const vals=OrderVsAvailableApp._ovaAgg("","");
-  const shortMap={}; vals.forEach(r=>{if(r.diff>0)shortMap[r.product]=r.diff;}); const alreadyAdded=n=>temp.plannerItems.some(pi=>pi.productName===n); const _noPlus=n=>String(n||"").indexOf("+")<0; const shortItems=Object.entries(shortMap).filter(([n])=>_noPlus(n)).map(([n,d])=>({product:n,diff:d})); const otherItems=[...new Set(state.itemMaster.map(i=>i.name))].filter(n=>n&&_noPlus(n)&&shortMap[n]===undefined).sort().map(n=>({product:n,diff:0}));
-  const rows=temp.plannerItems.map((r,idx)=>`<tr><td><b>${esc(r.productName)}</b></td><td>${r.shortQty} Cts</td><td><input class="inp" type="number" step="0.01" value="${r.perCtsInner}" style="width:100px;margin-bottom:0" onchange="App.updatePlannerInner(${idx},this.value)"></td><td><input class="inp" type="number" step="0.01" value="${r.qty}" style="width:100px;margin-bottom:0" onchange="App.updatePlannerQty(${idx},this.value)"></td><td>${state.bomMaster.some(b=>b.productName===r.productName)?`<span style="color:#2e7d32">✅ BOM set</span>`:`<span style="color:#c62828">⚠️ BOM missing</span>`}</td><td><button class="btn btn-sm btn-danger" onclick="App.removePlannerItem(${idx})">✕</button></td></tr>`).join("")||`<tr><td colspan="6" style="text-align:center;color:#999;padding:16px">Koi item plan mein add nahi kiya abhi</td></tr>`;
+  const shortMap={}; vals.forEach(r=>{if(r.diff>0)shortMap[r.product]=r.diff;}); const alreadyAdded=n=>temp.plannerItems.some(pi=>pi.productName===n); const _noPlus=n=>String(n||"").indexOf("+")<0; const otherTxtMap={}; vals.forEach(r=>{if(r.otherTxt)otherTxtMap[r.product]=r.otherTxt;}); const shortItems=Object.entries(shortMap).filter(([n])=>_noPlus(n)).map(([n,d])=>({product:n,diff:d,other:otherTxtMap[n]||""})); const pcsItems=Object.keys(otherTxtMap).filter(n=>shortMap[n]===undefined&&_noPlus(n)).sort().map(n=>({product:n,diff:0,other:otherTxtMap[n]})); const otherItems=[...new Set(state.itemMaster.map(i=>i.name))].filter(n=>n&&_noPlus(n)&&shortMap[n]===undefined&&otherTxtMap[n]===undefined).sort().map(n=>({product:n,diff:0}));
+  const rows=temp.plannerItems.map((r,idx)=>`<tr><td><b>${esc(r.productName)}</b></td><td>${r.shortQty} Cts${r.otherTxt?`<div style="font-size:12px;font-weight:700;color:#6a1b9a">+ ${esc(r.otherTxt)} pending</div>`:""}</td><td><input class="inp" type="number" step="0.01" value="${r.perCtsInner}" style="width:100px;margin-bottom:0" onchange="App.updatePlannerInner(${idx},this.value)"></td><td><input class="inp" type="number" step="0.01" value="${r.qty}" style="width:100px;margin-bottom:0" onchange="App.updatePlannerQty(${idx},this.value)"></td><td>${state.bomMaster.some(b=>b.productName===r.productName)?`<span style="color:#2e7d32">✅ BOM set</span>`:`<span style="color:#c62828">⚠️ BOM missing</span>`}</td><td><button class="btn btn-sm btn-danger" onclick="App.removePlannerItem(${idx})">✕</button></td></tr>`).join("")||`<tr><td colspan="6" style="text-align:center;color:#999;padding:16px">Koi item plan mein add nahi kiya abhi</td></tr>`;
   const planHtml=temp.plannerResult?plannerResultHtml():"";
   return`${roBanner()}<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="App.openBomModal()">📐 BOM Master (${state.bomMaster.length})</button></div><div class="card"><div class="card-title">🧮 Production Planner</div><div class="card-body"><div style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end;background:#f3f4ff;border:1px solid #c5cae9;border-radius:8px;padding:10px 14px;margin-bottom:14px"><div><label class="lbl" style="margin-top:0">Lot No (Auto)</label><input class="inp" value="${esc(temp.editProgramId?((state.productionPlans.find(p=>p.id===temp.editProgramId)||{}).lotNo||genLotNo()):genLotNo())}" readonly style="width:160px;margin-bottom:0;background:#fff;font-weight:700;color:#1a237e"></div><div><label class="lbl" style="margin-top:0">Required Date</label><input class="inp" type="date" value="${esc(temp.plannerRequiredDate||"")}" style="width:170px;margin-bottom:0" onchange="temp.plannerRequiredDate=this.value"></div></div>
     <div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:10px 14px;font-size:12px;color:#e65100;margin-bottom:16px">ℹ️ Dropdown mein sirf wahi items dikhte hain jinki 'Order vs Available' mein qty short hai. 'Per Cts Inner Box' Item Master ke 'Boxes/Master Ctn' setting se automatically bhar jaayega agar wahan set hai — nahi to manually bharo. Qty to Produce khud calculate ho jaayegi. "+" wale (combo, jaise 2000+1500) items yahan nahi dikhte.</div>
     ${shortItems.length===0&&otherItems.length===0&&temp.plannerItems.length===0?`<div style="color:#999;text-align:center;padding:20px">Item Master me koi item nahi hai 🎉</div>`:`
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end">
-      <div style="min-width:220px"><label class="lbl">Item (Item Master se)</label><select class="inp" id="plannerItem" style="margin-bottom:0" onchange="App.onPlannerItemSelect()"><option value="">-- Select Item --</option>${shortItems.length?`<optgroup label="⚠️ Short Items (Order pending)">${shortItems.map(r=>`<option value="${esc(r.product)}" data-short="${r.diff}">${esc(r.product)} (Short: ${r.diff})${alreadyAdded(r.product)?" ✔ plan me hai":""}</option>`).join("")}</optgroup>`:""}${otherItems.length?`<optgroup label="📋 Item Master ke baaki Items">${otherItems.map(r=>`<option value="${esc(r.product)}" data-short="0">${esc(r.product)}${alreadyAdded(r.product)?" ✔ plan me hai":""}</option>`).join("")}</optgroup>`:""}</select></div>
+      <div style="min-width:220px"><label class="lbl">Item (Item Master se)</label><select class="inp" id="plannerItem" style="margin-bottom:0" onchange="App.onPlannerItemSelect()"><option value="">-- Select Item --</option>${shortItems.length?`<optgroup label="⚠️ Short Items (Order pending)">${shortItems.map(r=>`<option value="${esc(r.product)}" data-short="${r.diff}" data-other="${esc(r.other)}">${esc(r.product)} (Short: ${r.diff})${r.other?" + "+esc(r.other)+" pending":""}${alreadyAdded(r.product)?" ✔ plan me hai":""}</option>`).join("")}</optgroup>`:""}${pcsItems.length?`<optgroup label="ℹ️ Pcs/Set/Box orders pending (Cts me shortfall nahi)">${pcsItems.map(r=>`<option value="${esc(r.product)}" data-short="0" data-other="${esc(r.other)}">${esc(r.product)} (${esc(r.other)} pending)${alreadyAdded(r.product)?" ✔ plan me hai":""}</option>`).join("")}</optgroup>`:""}${otherItems.length?`<optgroup label="📋 Item Master ke baaki Items">${otherItems.map(r=>`<option value="${esc(r.product)}" data-short="0">${esc(r.product)}${alreadyAdded(r.product)?" ✔ plan me hai":""}</option>`).join("")}</optgroup>`:""}</select><div id="plannerOtherNote" style="font-size:12px;font-weight:700;color:#6a1b9a;margin-top:4px"></div></div>
       <div><label class="lbl">Per Cts Inner Box</label><input class="inp" type="number" step="0.01" id="plannerInner" placeholder="e.g. 10" style="width:130px;margin-bottom:0" oninput="App.recalcPlannerQty()"></div>
       <div><label class="lbl">Qty to Produce</label><input class="inp" type="number" step="0.01" id="plannerQty" placeholder="0" style="width:140px;margin-bottom:0"></div>
       <button class="btn btn-primary" onclick="App.addPlannerItem()">+ Add to Plan</button>
@@ -4866,7 +4866,7 @@ const PlannerApp={
   editBom(id){temp.bomEditId=id;_refreshModal();},
   cancelEditBom(){temp.bomEditId=null;_refreshModal();},
   deleteBom(id){if(!confirm("Ye BOM delete karna hai?"))return;const item=state.bomMaster.find(b=>b.id===id);moveToRecycleBin("bom_master",item);state.bomMaster=state.bomMaster.filter(b=>b.id!==id);persist("bom_master",state.bomMaster);_refreshModal();},
-  onPlannerItemSelect(){const sel=document.getElementById("plannerItem");const opt=sel.options[sel.selectedIndex];const short=opt?Number(opt.dataset.short||0):0;const pn=sel.value;const im=state.itemMaster.find(i=>i.name===pn&&i.boxesPerCarton);const defaultInner=im?Number(im.boxesPerCarton):0;const innerInp=document.getElementById("plannerInner");if(innerInp)innerInp.value=defaultInner>0?defaultInner:"";const qtyInp=document.getElementById("plannerQty");if(qtyInp)qtyInp.value=(short>0&&defaultInner>0)?Math.round(short*defaultInner*100)/100:(short>0?short:"");},
+  onPlannerItemSelect(){const sel=document.getElementById("plannerItem");const opt=sel.options[sel.selectedIndex];const _on=document.getElementById("plannerOtherNote");if(_on)_on.textContent=opt&&opt.dataset.other?"ℹ️ Is item ke Pcs/Set/Box orders bhi pending hain: "+opt.dataset.other+" (carton shortfall me count nahi)":"";const short=opt?Number(opt.dataset.short||0):0;const pn=sel.value;const im=state.itemMaster.find(i=>i.name===pn&&i.boxesPerCarton);const defaultInner=im?Number(im.boxesPerCarton):0;const innerInp=document.getElementById("plannerInner");if(innerInp)innerInp.value=defaultInner>0?defaultInner:"";const qtyInp=document.getElementById("plannerQty");if(qtyInp)qtyInp.value=(short>0&&defaultInner>0)?Math.round(short*defaultInner*100)/100:(short>0?short:"");},
   recalcPlannerQty(){
     const sel=document.getElementById("plannerItem");const opt=sel?sel.options[sel.selectedIndex]:null;
     const short=opt?Number(opt.dataset.short||0):0;
@@ -4874,7 +4874,7 @@ const PlannerApp={
     const qtyInp=document.getElementById("plannerQty");
     if(qtyInp&&short>0&&inner>0)qtyInp.value=Math.round(short*inner*100)/100;
   },
-  addPlannerItem(){const pn=document.getElementById("plannerItem").value;const inner=Number(document.getElementById("plannerInner").value)||0;const qty=Number(document.getElementById("plannerQty").value);if(!pn){alert("Item select karo");return;}if(!qty||qty<=0){alert("Sahi Qty daalo");return;}const sel=document.getElementById("plannerItem");const opt=sel.options[sel.selectedIndex];const shortQty=opt?Number(opt.dataset.short||0):0;if(!temp.plannerItems)temp.plannerItems=[];temp.plannerItems.push({productName:pn,qty,shortQty:Math.round(shortQty*100)/100,perCtsInner:inner});temp.plannerResult=null;renderTabContent();},
+  addPlannerItem(){const pn=document.getElementById("plannerItem").value;const inner=Number(document.getElementById("plannerInner").value)||0;const qty=Number(document.getElementById("plannerQty").value);if(!pn){alert("Item select karo");return;}if(!qty||qty<=0){alert("Sahi Qty daalo");return;}const sel=document.getElementById("plannerItem");const opt=sel.options[sel.selectedIndex];const shortQty=opt?Number(opt.dataset.short||0):0;if(!temp.plannerItems)temp.plannerItems=[];temp.plannerItems.push({productName:pn,qty,shortQty:Math.round(shortQty*100)/100,perCtsInner:inner,otherTxt:opt?(opt.dataset.other||""):""});temp.plannerResult=null;renderTabContent();},
   updatePlannerInner(idx,val){const inner=Number(val)||0;const item=temp.plannerItems[idx];item.perCtsInner=inner;if(inner>0&&item.shortQty>0)item.qty=Math.round(item.shortQty*inner*100)/100;temp.plannerResult=null;renderTabContent();},
   updatePlannerQty(idx,val){const q=Number(val);if(!q||q<=0){alert("Sahi Qty daalo");renderTabContent();return;}temp.plannerItems[idx].qty=q;temp.plannerResult=null;},
   removePlannerItem(idx){temp.plannerItems.splice(idx,1);temp.plannerResult=null;renderTabContent();},
@@ -6115,23 +6115,32 @@ const MTPoApp={
       return true;
     });
     if(!pos.length){alert("Is date tak koi Pending PO nahi mili");return;}
-    const agg={};
+    const agg={},dinfo={};
     pos.forEach(po=>{
+      const dk=po.dispatchDate||"",dcShort=String(po.dc||"").split(" - ").slice(-1)[0].trim();
       (po.items||[]).forEach(it=>{
         const d=dispMap[it.id]||{box:0,pcs:0};
         const cancB=Number(it.cancelledBox||0);
         const pendBox=Math.max(0,Number(it.qtyBox||0)-d.box-cancB);
         if(pendBox<=0)return;
         agg[it.itemDesc]=(agg[it.itemDesc]||0)+pendBox;
+        // alag-alag DC / dispatch date ka breakup (Remark ke liye)
+        const di=dinfo[it.itemDesc]=dinfo[it.itemDesc]||{};
+        const dd=di[dk]=di[dk]||{qty:0,dcs:[]};
+        dd.qty+=pendBox;if(dcShort&&!dd.dcs.includes(dcShort))dd.dcs.push(dcShort);
       });
     });
+    const remarkOf=name=>{
+      const keys=Object.keys(dinfo[name]||{}).sort((a,b)=>a===""?1:b===""?-1:a.localeCompare(b)),one=keys.length===1;
+      return keys.map((k,i)=>{const d=dinfo[name][k];return`<div>${one?"":`<b>${i+1})</b> `}<b>${esc(k?fmtDate(k):"Dispatch date nahi")}</b>${one?"":` — ${d.qty} Box`}${d.dcs.length?` <span class="dc">(${esc(d.dcs.join(", "))})</span>`:""}</div>`;}).join("");
+    };
     const rows=Object.entries(agg).sort((a,b)=>a[0].localeCompare(b[0]));
     if(!rows.length){alert("Is date tak koi pending Box qty nahi hai");return;}
     const totalBox=rows.reduce((s,[,q])=>s+q,0);
     const fieldLabel=dateField==="dispatchDate"?"Dispatch Date":"Delivery Date";
-    const w=window.open("","_blank","width=700,height=700");
+    const w=window.open("","_blank","width=900,height=700");
     if(!w){alert("Popup blocked! Popup allow karo is site ke liye.");return;}
-    const rowsHtml=rows.map(([name,qty],i)=>`<tr><td>${i+1}</td><td>${esc(name)}</td><td style="text-align:right;font-weight:700">${qty}</td></tr>`).join("");
+    const rowsHtml=rows.map(([name,qty],i)=>`<tr><td>${i+1}</td><td>${esc(name)}</td><td style="text-align:right;font-weight:700">${qty}</td><td class="rm">${remarkOf(name)}</td></tr>`).join("");
     w.document.write(`<!DOCTYPE html><html><head><title>MT PO Item Summary</title><style>
       body{font-family:Arial;padding:20px}
       h2{text-align:center;color:#1a237e;margin-bottom:4px}
@@ -6140,13 +6149,14 @@ const MTPoApp={
       th,td{border:1px solid #333;padding:8px 10px;font-size:13px}
       th{background:#1a237e;color:#fff}
       tfoot td{font-weight:800;background:#e3e3e3}
+      td.rm{font-size:12px;line-height:1.5}td.rm .dc{color:#666;font-size:11px}
       .btn{margin:5px;padding:8px 20px;background:#1a237e;color:#fff;border:none;border-radius:4px;cursor:pointer}
       @media print{.np{display:none}}
     </style></head><body>
       <div class="np" style="text-align:center;margin-bottom:10px"><button class="btn" onclick="window.print()">🖨️ Print</button><button class="btn" style="background:#555" onclick="window.close()">✕ Close</button></div>
       <h2>Jimit Pet LLP — MT PO Item Summary</h2>
       <div class="sub">${fieldLabel} tak (${esc(fmtDate(tillDate))}) ke Pending POs ka Item-wise Box Summary${temp.mtDivision?` | Division: ${esc(temp.mtDivision)}`:""}</div>
-      <table><thead><tr><th>#</th><th>Item Name</th><th style="text-align:right">Total Box</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td colspan="2" style="text-align:right">GRAND TOTAL</td><td style="text-align:right">${totalBox}</td></tr></tfoot></table>
+      <table><thead><tr><th>#</th><th>Item Name</th><th style="text-align:right">Total Box</th><th>Remark (Dispatch Date)</th></tr></thead><tbody>${rowsHtml}</tbody><tfoot><tr><td colspan="2" style="text-align:right">GRAND TOTAL</td><td style="text-align:right">${totalBox}</td><td></td></tr></tfoot></table>
       <div style="margin-top:16px;font-size:11px;color:#888;text-align:center">Printed: ${nowStr()}</div>
     </body></html>`);
     w.document.close();
