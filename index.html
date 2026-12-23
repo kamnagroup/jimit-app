@@ -5842,7 +5842,44 @@ function mtPoStatusBarHtml(){
   const b=(k,label,n,col)=>`<button class="btn btn-sm" style="background:${cur===k?col:"#eceff1"};color:${cur===k?"#fff":"#37474f"};border:1px solid ${col}" onclick="App.onMtPoStatusFilter('${k}')">${label} <b>${n}</b></button>`;
   return`<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:12px"><span style="color:#666">Is filter ke PO:</span>${b("pending","⏳ Pending",c.pending,"#e65100")}${b("locked","🔒 Locked",c.locked,"#6d4c41")}${b("dispatched","✅ Dispatched",c.dispatched,"#c2185b")}${b("fulldisp","☑️ Full Disp.",c.fulldisp,"#2e7d32")}${b("cancelled","❌ Cancelled",c.cancelled,"#616161")}${b("all","📋 Sab",c.all,"#1a237e")}</div>`;
 }
+// ── MT PO: PO copy (PDF) padh kar firm pehchano — "Jimit Pet" wale PO yellow ──
+function mtpoFirmFromText(t){
+  const u=String(t||"").toUpperCase().replace(/\S+@\S+|WWW\.\S+/g," ").replace(/[^A-Z0-9]+/g," ");
+  if(/JIMIT ?PET ?L ?L ?P/.test(u))return"LLP";
+  if(/JIMIT +PET(?![A-Z])/.test(u))return"PET";
+  return"";
+}
+const mtpoFileKey=v=>v?String(v).length+":"+String(v).slice(-40):"";
+const _mtpoFirmFailed=new Set();let _mtpoFirmBusy=false;
+async function mtpoScanFirms(){
+  if(_mtpoFirmBusy||isRO())return;
+  const todo=(state.mtPos||[]).filter(p=>p.poCopyData&&!p.firmManual&&p.firmFile!==mtpoFileKey(p.poCopyData)&&!_mtpoFirmFailed.has(mtpoFileKey(p.poCopyData)));
+  if(!todo.length)return;
+  _mtpoFirmBusy=true;let changed=0;
+  const redraw=()=>{const b=document.getElementById("mtPoListBody");if(b)b.innerHTML=mtPoListRows();};
+  try{
+    for(const t of todo){
+      const data=t.poCopyData,key=mtpoFileKey(data);
+      let text="";try{text=await extractTextFromPdfDataUrl(data);}catch(e){}
+      if(!text.trim()){_mtpoFirmFailed.add(key);continue;}
+      const po=state.mtPos.find(p=>p.id===t.id);
+      if(!po||po.poCopyData!==data||po.firmManual)continue;
+      po.firm=mtpoFirmFromText(text);po.firmFile=key;changed++;
+      if(changed%15===0){await persist("mt_pos",state.mtPos);redraw();}
+    }
+    if(changed)await persist("mt_pos",state.mtPos);
+  }finally{_mtpoFirmBusy=false;}
+  redraw();
+}
+function mtPoFirmTag(po){
+  const pet=po.firm==="PET",unknown=!po.firm&&!po.firmManual;
+  if(!pet&&!unknown&&!po.firmManual)return"";
+  const label=pet?"🟡 Jimit Pet":unknown?"❓ Firm":"LLP";
+  if(isRO())return pet?`<div style="font-size:10px;font-weight:700;color:#795500">${label}</div>`:"";
+  return`<div><button class="btn btn-sm" style="padding:1px 6px;font-size:10px;margin-top:3px;background:${pet?"#fbc02d":"#eceff1"};color:#333" onclick="App.toggleMtPoFirm(${po.id})" title="Firm galat ho to click karke badlo">${label}</button></div>`;
+}
 function mtPoListRows(){
+  setTimeout(mtpoScanFirms,50);
   let list=[...state.mtPos].reverse();
   const divItems=getMtDivisionItemNames(temp.mtDivision);
   if(divItems)list=list.filter(po=>(po.items||[]).some(i=>divItems.has(i.itemDesc)));
@@ -5879,9 +5916,9 @@ function mtPoListRows(){
     :dispatched
     ?`<span class="badge" style="background:#c2185b;">✅ Dispatched</span>`
     :alertBadge(days);
-  return`<tr style="${cancelled?"background:#eeeeee;opacity:0.75":po.locked?"background:#efebe9;opacity:0.9":dispatched?"background:#fce4ec;opacity:0.85":""}${_sep}">
+  return`<tr style="${cancelled?"background:#eeeeee;opacity:0.75":po.locked?"background:#efebe9;opacity:0.9":dispatched?"background:#fce4ec;opacity:0.85":""}${po.firm==="PET"?";background:#fff59d":""}${_sep}">
     <td>${esc(fmtDate(po.poDate))}</td>
-    <td><b>${esc(po.poNo)}</b></td>
+    <td><b>${esc(po.poNo)}</b>${mtPoFirmTag(po)}</td>
     <td>${esc(po.dc)}</td>
     <td style="color:#00838f;font-weight:700">📅 ${esc(fmtDate(po.deliveryDate))}</td>
     <td style="color:#c62828;font-weight:700">🚚 ${esc(fmtDate(po.dispatchDate))}</td>
@@ -6248,7 +6285,7 @@ const MTPoApp={
   recalcMtPoPcs(){const id=document.getElementById("mtpoSelItem").value;const mi=state.mtItems.find(i=>i.id==id);const box=document.getElementById("mtpoSelBox").value;if(mi&&mi.pcsPerBox)document.getElementById("mtpoSelPcs").value=Number(box||0)*Number(mi.pcsPerBox);},
   addMtPoItem(){const id=document.getElementById("mtpoSelItem").value;if(!id){alert("Item select karo");return;}const mi=state.mtItems.find(i=>i.id==id);if(temp.mtPoItems.find(i=>i.mtItemId==id)){alert("Already added");return;}const box=Number(document.getElementById("mtpoSelBox").value)||0,pcs=Number(document.getElementById("mtpoSelPcs").value)||0;temp.mtPoItems.push({id:uid(),mtItemId:mi.id,itemDesc:mi.itemDesc,eanNo:mi.eanNo,pcsPerBox:mi.pcsPerBox,qtyBox:box,qtyPcs:pcs});document.getElementById("mtpoSelItem").value="";document.getElementById("mtpoSelBox").value="";document.getElementById("mtpoSelPcs").value="";document.getElementById("mtpoItemsTable").innerHTML=mtPoItemsHtml();},
   removeMtPoItem(idx){temp.mtPoItems.splice(idx,1);document.getElementById("mtpoItemsTable").innerHTML=mtPoItemsHtml();},
-  saveMtPo(){const poNo=document.getElementById("mtpoNo").value.trim(),dc=document.getElementById("mtpoDc").value.trim();if(!poNo){alert("PO Number required");return;}if(!dc){alert("DC required");return;}if(!temp.mtPoItems.length){alert("At least one item required");return;}const dup=state.mtPos.find(p=>p.poNo===poNo&&p.id!==temp.editMtPoId);if(dup&&!confirm(`⚠️ PO Number "${poNo}" pehle se exist karta hai (DC: ${dup.dc}, Date: ${dup.poDate})!\n\nKya phir bhi save karna hai?`))return;const edP=temp.editMtPoId?state.mtPos.find(p=>p.id===temp.editMtPoId):null;const isNewPo=!edP;const att=temp.mtPoAttach||{};const entry={id:temp.editMtPoId||uid(),poDate:document.getElementById("mtpoDate").value,dc,poNo,deliveryDate:document.getElementById("mtpoDelivery").value,dispatchDate:document.getElementById("mtpoDispatch").value,items:temp.mtPoItems,status:"active",poCopyData:att.poCopyData||null,poCopyName:att.poCopyName||null,apptSlipData:att.apptSlipData||null,apptSlipName:att.apptSlipName||null,savedAt:nowStr(),savedBy:edP?edP.savedBy:state.currentUser.name,_ts:Date.now()};if(edP&&edP.locked){entry.locked=true;entry.lockReason=edP.lockReason||"";entry.lockedAt=edP.lockedAt||"";entry.lockedBy=edP.lockedBy||"";}if(temp.editMtPoId){state.mtPos=state.mtPos.map(p=>p.id===entry.id?entry:p);temp.editMtPoId=null;}else state.mtPos.push(entry);persist("mt_pos",state.mtPos);
+  saveMtPo(){const poNo=document.getElementById("mtpoNo").value.trim(),dc=document.getElementById("mtpoDc").value.trim();if(!poNo){alert("PO Number required");return;}if(!dc){alert("DC required");return;}if(!temp.mtPoItems.length){alert("At least one item required");return;}const dup=state.mtPos.find(p=>p.poNo===poNo&&p.id!==temp.editMtPoId);if(dup&&!confirm(`⚠️ PO Number "${poNo}" pehle se exist karta hai (DC: ${dup.dc}, Date: ${dup.poDate})!\n\nKya phir bhi save karna hai?`))return;const edP=temp.editMtPoId?state.mtPos.find(p=>p.id===temp.editMtPoId):null;const isNewPo=!edP;const att=temp.mtPoAttach||{};const entry={id:temp.editMtPoId||uid(),poDate:document.getElementById("mtpoDate").value,dc,poNo,deliveryDate:document.getElementById("mtpoDelivery").value,dispatchDate:document.getElementById("mtpoDispatch").value,items:temp.mtPoItems,status:"active",poCopyData:att.poCopyData||null,poCopyName:att.poCopyName||null,apptSlipData:att.apptSlipData||null,apptSlipName:att.apptSlipName||null,savedAt:nowStr(),savedBy:edP?edP.savedBy:state.currentUser.name,_ts:Date.now()};if(edP&&edP.firmManual){entry.firm=edP.firm;entry.firmManual=true;}if(edP&&edP.locked){entry.locked=true;entry.lockReason=edP.lockReason||"";entry.lockedAt=edP.lockedAt||"";entry.lockedBy=edP.lockedBy||"";}if(temp.editMtPoId){state.mtPos=state.mtPos.map(p=>p.id===entry.id?entry:p);temp.editMtPoId=null;}else state.mtPos.push(entry);persist("mt_pos",state.mtPos);
     if(isNewPo&&AUTO_PLANNING_ENABLED){
       const autoItems=entry.items.map(it=>({itemDesc:it.itemDesc,qty:Number(it.qtyBox)||0,shortQty:0})).filter(it=>it.qty>0);
       if(autoItems.length){
@@ -6266,6 +6303,7 @@ const MTPoApp={
   cancelEditMtPo(){temp.editMtPoId=null;temp.mtPoItems=[];temp.mtPoAttach=null;renderTabContent();},
   onMtPoFileSelect(evt,key){const file=evt.target.files&&evt.target.files[0];if(!file)return;if(file.size>3*1024*1024){alert("⚠️ File 3MB se choti honi chahiye (localStorage limit ki wajah se)");evt.target.value="";return;}readFileAsDataURL(file).then(d0=>CloudFiles.maybeStore(d0,file,"mt_po")).then(dataUrl=>{if(!temp.mtPoAttach)temp.mtPoAttach={};temp.mtPoAttach[key+"Data"]=dataUrl;temp.mtPoAttach[key+"Name"]=file.name;renderTabContent();}).catch(()=>alert("File read nahi ho payi"));},
   _getMtPoAttach(key){return(temp.mtPoAttach||{})[key+"Data"];},
+  toggleMtPoFirm(id){if(isRO())return;const po=state.mtPos.find(p=>p.id===id);if(!po)return;po.firm=po.firm==="PET"?"LLP":"PET";po.firmManual=true;persist("mt_pos",state.mtPos);const b=document.getElementById("mtPoListBody");if(b)b.innerHTML=mtPoListRows();},
   viewMtPoAttach(id,key){const po=state.mtPos.find(p=>p.id===id);if(!po){alert("PO nahi mili");return;}viewAttachment(po[key+"Data"],po[key+"Name"]);},
   deleteMtPo(id){if(!confirm("Delete?"))return;const item=state.mtPos.find(p=>p.id===id);moveToRecycleBin("mt_pos",item);state.mtPos=state.mtPos.filter(p=>p.id!==id);Tombstone.add("mt_pos",id);persist("mt_pos",state.mtPos);renderTabContent();},
   printMtPoById(id){const po=state.mtPos.find(x=>x.id===id);if(po)printMtPO(po);},
@@ -13060,7 +13098,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261215-2";
+const APP_BUILD="20261223-1";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
