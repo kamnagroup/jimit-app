@@ -2014,7 +2014,7 @@ function computeGeneralBomTotals(items){
 }
 function buildProductionProgramEmailBody(p){
   const lines=[`Jimit Pet LLP — Production Program`,`Program No: ${p.programNo}`,`Lot No: ${p.lotNo||"-"} | Required Date: ${p.requiredDate?fmtDate(p.requiredDate):"-"}`,`Date: ${fmtDate(p.date)} | By: ${p.savedBy||""}`,"","Items to Produce:"];
-  (p.items||[]).forEach(it=>lines.push(`  ${it.productName} — ${it.qty} Cts`));
+  (p.items||[]).forEach(it=>lines.push(`  ${it.productName} — ${it.qty} Inner Box`));
   lines.push("","Total Accessories Required:");
   const wastage=p.result.wastage||{};
   const perBox=p.result.perBoxQty||{};
@@ -2146,6 +2146,11 @@ function checkDailyAutoEmails(){if(!autoJobsAllowed())return;
     setTimeout(()=>openMail(`📊 Pending Stock (Aaj Tak) — ${todayLabel}`,buildPendingStockEmailBody()),10000);
   }catch(e){ console.error("Daily auto-email error",e); }
 }
+// PO line ka Item Master: pehle id se, phir naam se, phir EAN se
+function mtItemOfLine(it){
+  const nm=v=>String(v||"").trim().toLowerCase(),list=state.mtItems;
+  return list.find(m=>it.mtItemId!=null&&it.mtItemId!==""&&m.id==it.mtItemId)||list.find(m=>nm(m.itemDesc)===nm(it.itemDesc))||list.find(m=>nm(it.eanNo)&&nm(m.eanNo)===nm(it.eanNo));
+}
 function printMtPO(po){
   const stats=getMtItemStats();
   const globalDispMap=buildMtDispMap();
@@ -2160,7 +2165,7 @@ function printMtPO(po){
   });
   const hasAnyPartial=(po.items||[]).some(it=>{const d=dispMap[it.itemDesc];return d&&(d.box>0||d.pcs>0);});
   const rows=(po.items||[]).map((it,i)=>{
-    const mi=state.mtItems.find(m=>m.itemDesc===it.itemDesc);
+    const mi=mtItemOfLine(it);
     const s=mi?stats[mi.id]:null;
     const currentStock=s?Number(s.stockB||0):0;
     const d=dispMap[it.itemDesc]||{box:0,pcs:0};
@@ -2174,12 +2179,18 @@ function printMtPO(po){
     if(po.deliveryDate){
       state.mtPos.forEach(op=>{
         if(op.id===po.id)return;
-        if(op.status!=="active"||isMtPoDispatched(op.id,globalDispMap))return;
+        if(op.status!=="active"||op.locked||op.manualFullDispatch||isMtPoDispatched(op.id,globalDispMap))return;
         const opd=op.deliveryDate||"";
         if(!opd)return;
         const isEarlier=opd<po.deliveryDate||(opd===po.deliveryDate&&(op._ts||0)<(po._ts||0));
         if(!isEarlier)return;
-        (op.items||[]).forEach(oi=>{if(oi.itemDesc===it.itemDesc)committed+=Number(oi.qtyBox||0);});
+        (op.items||[]).forEach(oi=>{
+          const om=mtItemOfLine(oi);
+          if(!(mi?om&&om.id===mi.id:oi.itemDesc===it.itemDesc))return;
+          // sirf jo abhi bhi bhejna baaki hai
+          const sent=state.mtDispatches.filter(x=>x.poId==op.id).reduce((t,x)=>t+(x.items||[]).filter(di=>di.itemDesc===oi.itemDesc).reduce((a,di)=>a+Number(di.qtyBox||0),0),0);
+          committed+=Math.max(0,Number(oi.qtyBox||0)-Number(oi.cancelledBox||0)-sent);
+        });
       });
     }
     const available=Math.max(0,currentStock-committed);
@@ -4947,7 +4958,7 @@ const PlannerApp={
   deleteProgram(id){if(!confirm("Ye program delete karna hai?"))return;const item=state.productionPlans.find(p=>p.id===id);moveToRecycleBin("production_plans",item);state.productionPlans=state.productionPlans.filter(p=>p.id!==id);persist("production_plans",state.productionPlans);renderTabContent();},
   printProgramById(id){
     const p=state.productionPlans.find(x=>x.id===id);if(!p){alert("Program nahi mila");return;}
-    const itemRows=(p.items||[]).map(pi=>`<tr><td>${esc(pi.productName)}</td><td style="text-align:right">${esc(pi.qty)}</td><td style="min-width:110px;height:38px"></td><td style="min-width:90px"></td></tr>`).join("");
+    const itemRows=(p.items||[]).map(pi=>`<tr><td>${esc(pi.productName)}</td><td style="text-align:right">${esc(pi.qty)} Inner Box</td><td style="min-width:110px;height:38px"></td><td style="min-width:90px"></td></tr>`).join("");
     const _w1=p.result.wastage||{};const _pb1=p.result.perBoxQty||{};const accRows=Object.entries(p.result.accTotals||{}).map(([name,qty])=>{const unit=getAccessoryUnit(name);const need=Math.ceil(qty*100)/100;const pct=Number(_w1[name]||0);const final=Math.ceil(need*(1+pct/100)-1e-9);const pbq=Number(_pb1[name]||0);const boxQty=pbq>0?Math.ceil(final/pbq):null;return `<tr><td>${esc(name)}</td><td>${esc(unit)}</td><!--np-cell--><td style="text-align:right;font-weight:700">${final}</td><td style="text-align:right">${boxQty!=null?boxQty+" Box":"—"}</td><td style="min-width:120px;height:38px"></td></tr>`;}).join("")||`<tr><td colspan="6">No data</td></tr>`;
     const w=window.open("","_blank");
     if(!w){alert("Popup blocked! Popup allow karo.");return;}
@@ -4968,7 +4979,7 @@ const PlannerApp={
       <h2>Jimit Pet LLP — Production Program ${esc(p.programNo)}</h2><style>${PRINT_BOOST_CSS}</style><div class="sub" style="font-weight:700;color:#1a237e">Lot No: ${esc(p.lotNo||"—")} | Required Date: ${esc(p.requiredDate?fmtDate(p.requiredDate):"—")}</div>
       <div class="sub">Date: ${esc(fmtDate(p.date))} | By: ${esc(p.savedBy||"")}</div>
       <h3>Items to Produce</h3>
-      <table><thead><tr><th>Item</th><th style="text-align:right">Qty</th><th style="text-align:right">Finish Ready (Actual)</th><th style="text-align:right">Waste Pcs</th></tr></thead><tbody>${itemRows}</tbody></table>
+      <table><thead><tr><th>Item</th><th style="text-align:right">Qty (Inner Box)</th><th style="text-align:right">Finish Ready (Actual)</th><th style="text-align:right">Waste Pcs</th></tr></thead><tbody>${itemRows}</tbody></table>
       <h3>Total Accessories Required</h3>
       <table><thead><tr><th>Accessory</th><th>Unit</th><!--np-hdr--><th style="text-align:right">Final Qty</th><th style="text-align:right">Box Qty</th><th style="text-align:right">Store Issue (Actual)</th></tr></thead><tbody>${accRows}</tbody></table>
       ${(p.result.missing||[]).length?`<div style="color:#c62828;font-size:12px">⚠️ BOM missing for: ${p.result.missing.map(esc).join(", ")}</div>`:""}${printNoteHtml(p.note)}${printSignHtml()}
@@ -4977,7 +4988,7 @@ const PlannerApp={
   },
   printPlannerResult(){
     const res=temp.plannerResult;if(!res){alert("Pehle 'Plan Production' dabao");return;}
-    const itemRows=temp.plannerItems.map(pi=>`<tr><td>${esc(pi.productName)}</td><td style="text-align:right">${esc(pi.qty)} Cts</td><td style="min-width:110px;height:38px"></td><td style="min-width:90px"></td></tr>`).join("");
+    const itemRows=temp.plannerItems.map(pi=>`<tr><td>${esc(pi.productName)}</td><td style="text-align:right">${esc(pi.qty)} Inner Box</td><td style="min-width:110px;height:38px"></td><td style="min-width:90px"></td></tr>`).join("");
     const _w2=res.wastage||{};const _pb2=res.perBoxQty||{};const accRows=Object.entries(res.accTotals).map(([name,qty])=>{const unit=getAccessoryUnit(name);const need=Math.ceil(qty*100)/100;const pct=Number(_w2[name]||0);const final=Math.ceil(need*(1+pct/100)-1e-9);const pbq=Number(_pb2[name]||0);const boxQty=pbq>0?Math.ceil(final/pbq):null;return `<tr><td>${esc(name)}</td><td>${esc(unit)}</td><!--np-cell--><td style="text-align:right;font-weight:700">${final}</td><td style="text-align:right">${boxQty!=null?boxQty+" Box":"—"}</td><td style="min-width:120px;height:38px"></td></tr>`;}).join("")||`<tr><td colspan="6">No data</td></tr>`;
     const w=window.open("","_blank");
     if(!w){alert("Popup blocked! Popup allow karo.");return;}
@@ -4998,7 +5009,7 @@ const PlannerApp={
       <h2>Jimit Pet LLP — Production Plan</h2><style>${PRINT_BOOST_CSS}</style><div class="sub" style="font-weight:700;color:#1a237e">Lot No: ${esc(temp.editProgramId?((state.productionPlans.find(x=>x.id===temp.editProgramId)||{}).lotNo||genLotNo()):genLotNo())} | Required Date: ${esc(temp.plannerRequiredDate?fmtDate(temp.plannerRequiredDate):"—")}</div>
       <div class="sub">Printed: ${nowStr()}</div>
       <h3>Items to Produce</h3>
-      <table><thead><tr><th>Item</th><th style="text-align:right">Qty (Cts)</th><th style="text-align:right">Finish Ready (Actual)</th><th style="text-align:right">Waste Pcs</th></tr></thead><tbody>${itemRows}</tbody></table>
+      <table><thead><tr><th>Item</th><th style="text-align:right">Qty (Inner Box)</th><th style="text-align:right">Finish Ready (Actual)</th><th style="text-align:right">Waste Pcs</th></tr></thead><tbody>${itemRows}</tbody></table>
       <h3>Total Accessories Required</h3>
       <table><thead><tr><th>Accessory</th><th>Unit</th><!--np-hdr--><th style="text-align:right">Final Qty</th><th style="text-align:right">Box Qty</th><th style="text-align:right">Store Issue (Actual)</th></tr></thead><tbody>${accRows}</tbody></table>
       ${res.missing.length?`<div style="color:#c62828;font-size:12px">⚠️ BOM missing for: ${res.missing.map(esc).join(", ")}</div>`:""}${printNoteHtml(state.activeTab==="mtPlanner"?temp.mtPlannerNote:temp.plannerNote)}${printSignHtml()}
@@ -13185,7 +13196,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261224-1";
+const APP_BUILD="20261224-3";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
