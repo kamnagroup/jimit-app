@@ -7018,6 +7018,7 @@ function getMtItemStats(dateFrom,dateTo,chainFilter){
   return stats;
 }
 function mtPackingHistoryRows(){return[...state.mtPackings].reverse().map(p=>{const bQ=p.productionUnit==="Box"?p.productionQty:(p.pcsPerBox?Math.floor(Number(p.productionQty)/Number(p.pcsPerBox)):"—");const pQ=p.productionUnit==="Pcs"?p.productionQty:(p.pcsPerBox?Number(p.productionQty)*Number(p.pcsPerBox):"—");return`<tr><td>${esc(fmtDate(p.date))}</td><td><b>${esc(p.itemDesc)}</b></td><td>${esc(p.eanNo)}</td><td>${esc(p.pcsPerBox)}</td><td style="font-weight:700;color:#2e7d32">${esc(p.productionQty)}</td><td>${esc(p.productionUnit)}</td><td>${bQ}</td><td>${pQ}</td><td>${esc(p.batchNo)}</td><td>${esc(p.remark)}</td><td><span style="font-size:11px;color:#1565c0;font-weight:600">${esc(p.savedBy||"—")}</span></td><td>${!isRO()?`<button class="btn btn-sm btn-primary" onclick="App.editMtPacking(${p.id})">Edit</button> <button class="btn btn-sm btn-danger" onclick="App.deleteMtPacking(${p.id})">Del</button>`:""}</td></tr>`;}).join("")||`<tr><td colspan="12" style="text-align:center;color:#999;padding:24px">No entries yet</td></tr>`;}
+const mtAZ=list=>[...list].sort((a,b)=>String(a.itemDesc||"").trim().localeCompare(String(b.itemDesc||"").trim(),"en",{numeric:true,sensitivity:"base"}));
 function renderMTPackingTab(){
   const ed=temp.editMtPackingId?state.mtPackings.find(p=>p.id===temp.editMtPackingId):null;
   const dFrom=temp.mtSumDateFrom||"",dTo=temp.mtSumDateTo||"";
@@ -7025,21 +7026,26 @@ function renderMTPackingTab(){
   const stats=getMtItemStats(dFrom,dTo,chainFilter);
   const allChains=[...new Set(state.mtPos.map(po=>getDcChainName(po.dc)).filter(Boolean))].sort();
   const divItemsSet=getMtDivisionItemNames(temp.mtDivision);
-  const mtItemsFiltered=divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems;
+  const mtItemsFiltered=mtAZ(divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems);
+  // Jis item ka na stock ho na pending, wo summary me chhupa rahe
+  const mtActive=mtItemsFiltered.filter(i=>{const s=stats[i.id]||{};return s.stockP>0||s.pendP>0||s.remP>0;});
+  const mtHidden=mtItemsFiltered.length-mtActive.length;
+  const mtShown=temp.mtSumShowAll?mtItemsFiltered:mtActive;
   return`${roBanner()}<div style="display:flex;justify-content:flex-end;margin-bottom:12px"><button class="btn btn-primary" onclick="App.openMtItemModal()">📦 MT Item Master (${state.mtItems.length})</button></div>${mtDivisionSelectorHtml("App.onMtDivisionChange()")}<div class="card"><div class="card-title" style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"><span>📊 MT Item-wise Production Summary${temp.mtDivision?` — ${esc(temp.mtDivision)}`:""}</span><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span style="font-size:12px;color:#fff;font-weight:400">Retailer:</span><select class="inp" id="mtSumChain" style="margin-bottom:0;width:180px" onchange="App.filterMtSummaryByChain()"><option value="">All Retailers</option>${allChains.map(c=>`<option value="${esc(c)}" ${chainFilter===c?"selected":""}>${esc(c)}</option>`).join("")}</select><span style="font-size:12px;color:#fff;font-weight:400">PO Date:</span><input type="date" class="inp" id="mtSumDateFrom" value="${esc(dFrom)}" style="margin-bottom:0;width:140px" onchange="App.filterMtSummaryByDate()"><span style="color:#fff;font-size:12px">to</span><input type="date" class="inp" id="mtSumDateTo" value="${esc(dTo)}" style="margin-bottom:0;width:140px" onchange="App.filterMtSummaryByDate()">${dFrom||dTo||chainFilter?`<button class="btn btn-sm btn-secondary" onclick="App.clearMtSummaryDate()">Clear</button>`:""}${mtItemsFiltered.length>0?`<button class="btn btn-success" style="padding:4px 12px;font-size:12px" onclick="App.exportMtProductionSummary()">📥 Export</button><button class="btn" style="padding:4px 12px;font-size:12px;background:#00838f;color:#fff" onclick="App.printMtProductionSummary()">🖨️ Print</button>`:""}</div></div><div class="card-body" style="overflow-x:auto">${(dFrom||dTo||chainFilter)?`<div style="background:#fff3e0;border:1px solid #ffcc80;border-radius:8px;padding:8px 14px;font-size:12px;color:#e65100;margin-bottom:12px">ℹ️ 'PO Box', 'PO Pcs' aur 'Rem Prod' columns ${chainFilter?`sirf <b>${esc(chainFilter)}</b> retailer ki`:""} ${dFrom||dTo?`${dFrom?fmtDate(dFrom):"shuru"} se ${dTo?fmtDate(dTo):"aaj"} tak ki`:""} POs ke hisaab se hain. Baaki columns (Prod, Disp, Stock) hamesha total hain.</div>`:""}${mtItemsFiltered.length===0?`<div style="color:#999;text-align:center;padding:20px">${temp.mtDivision?`'${esc(temp.mtDivision)}' division mein koi item nahi hai`:"MT Item Master mein items add karo"}</div>`:(()=>{
     const tot={tPB:0,tPP:0,tPrB:0,tPrP:0,tDB:0,tDP:0,remB:0,remP:0,pendB:0,stockB:0,stockP:0};
     mtItemsFiltered.forEach(item=>{const s=stats[item.id]||{};tot.tPB+=s.tPB||0;tot.tPP+=s.tPP||0;tot.tPrB+=s.tPrB||0;tot.tPrP+=s.tPrP||0;tot.tDB+=s.tDB||0;tot.tDP+=s.tDP||0;tot.remB+=s.remB||0;tot.remP+=s.remP||0;tot.pendB+=s.pendB||0;tot.stockB+=s.stockB||0;tot.stockP+=s.stockP||0;});
-    return`<table class="tbl"><thead><tr style="background:#1a237e;color:#fff">${["Item","EAN","Pcs/Box","PO Box","PO Pcs","Prod Box","Prod Pcs","Disp Box","Disp Pcs"].map(h=>`<th>${h}</th>`).join("")}${["Rem Prod B","Rem Prod P"].map(h=>`<th style="background:#ef6c00">${h}</th>`).join("")}${["Pend Disp B","Stock (Godown) B","Stock (Godown) P"].map(h=>`<th style="background:#f9a825">${h}</th>`).join("")}</tr></thead><tbody>${mtItemsFiltered.map(item=>{const s=stats[item.id]||{};return`<tr><td><b>${esc(item.itemDesc)}</b> <button class="btn btn-sm" style="background:#6a1b9a;padding:1px 7px" title="Ye numbers kaise bane dekho" onclick="App.mtWhy('${item.id}')">🔍</button></td><td>${esc(item.eanNo)}</td><td>${esc(item.pcsPerBox)}</td><td>${s.tPB||0}</td><td>${s.tPP||0}</td><td style="color:#2e7d32;font-weight:700">${s.tPrB||0}</td><td style="color:#2e7d32;font-weight:700">${s.tPrP||0}</td><td>${s.tDB||0}</td><td>${s.tDP||0}</td><td style="background:#ffe0b2;font-weight:700;color:${(s.remB||0)>0?"#e65100":"#2e7d32"}">${s.remB||0}</td><td style="background:#ffe0b2;font-weight:700;color:${(s.remP||0)>0?"#e65100":"#2e7d32"}">${s.remP||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.pendB||0)>0?"#1565c0":"#555"}">${s.pendB||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.stockB||0)>0?"#6a1b9a":"#555"}">${s.stockB||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.stockP||0)>0?"#6a1b9a":"#555"}">${s.stockP||0}</td></tr>`;}).join("")}</tbody><tfoot><tr style="background:#37474f;color:#fff;font-weight:800"><td colspan="3" style="text-align:right">TOTAL${(dFrom||dTo||chainFilter||temp.mtDivision)?" (Filtered)":""}</td><td>${tot.tPB}</td><td>${tot.tPP}</td><td style="color:#a5d6a7">${tot.tPrB}</td><td style="color:#a5d6a7">${tot.tPrP}</td><td>${tot.tDB}</td><td>${tot.tDP}</td><td style="background:#e65100">${tot.remB}</td><td style="background:#e65100">${tot.remP}</td><td style="background:#1565c0">${tot.pendB}</td><td style="background:#6a1b9a">${tot.stockB}</td><td style="background:#6a1b9a">${tot.stockP}</td></tr></tfoot></table>`;
-  })()}</div></div><div class="card"><div class="card-title">${ed?"✏️ Edit Production Entry":"🏭 Add MT Production"}</div><div class="card-body"><div class="grid2"><div><label class="lbl">Date *</label><input class="inp" type="date" id="mtpkDate" value="${ed?ed.date:todayStr()}"></div><div><label class="lbl">Item Select *</label><select class="inp" id="mtpkItem"><option value="">-- Select --</option>${mtItemsFiltered.map(i=>`<option value="${i.id}" ${ed&&ed.mtItemId==i.id?"selected":""}>${esc(i.itemDesc)}${i.eanNo?" (EAN: "+esc(i.eanNo)+")":""}</option>`).join("")}</select></div><div><label class="lbl">Production Qty *</label><input class="inp" type="number" id="mtpkQty" value="${ed?esc(ed.productionQty):""}" placeholder="0"></div><div><label class="lbl">Unit</label><select class="inp" id="mtpkUnit">${["Box","Pcs","Set"].map(u=>`<option ${ed&&ed.productionUnit===u?"selected":""}>${u}</option>`).join("")}</select></div><div><label class="lbl">Batch No</label><input class="inp" id="mtpkBatch" value="${ed?esc(ed.batchNo):""}"></div><div><label class="lbl">Remark</label><input class="inp" id="mtpkRemark" value="${ed?esc(ed.remark):""}"></div></div><div style="display:flex;gap:10px;margin-top:16px">${!isRO()?`<button class="btn btn-primary" onclick="App.saveMtPacking()">${ed?"Update":"💾 Save Production"}</button>`:""} ${!isRO()&&ed?`<button class="btn btn-secondary" onclick="App.cancelEditMtPacking()">Cancel</button>`:""}</div></div></div><div class="card"><div class="card-title">📋 Production History</div><div class="card-body" style="overflow-x:auto"><div style="max-height:600px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#1a237e;color:#fff;position:sticky;top:0;z-index:10">${["Date","Item","EAN","Pcs/Box","Qty","Unit","=Box","=Pcs","Batch","Remark","By","Actions"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody id="mtPackingHistoryBody">${mtPackingHistoryRows()}</tbody></table></div></div></div>`;
+    return`<table class="tbl"><thead><tr style="background:#1a237e;color:#fff">${["Item","EAN","Pcs/Box","PO Box","PO Pcs","Prod Box","Prod Pcs","Disp Box","Disp Pcs"].map(h=>`<th>${h}</th>`).join("")}${["Rem Prod B","Rem Prod P"].map(h=>`<th style="background:#ef6c00">${h}</th>`).join("")}${["Pend Disp B","Stock (Godown) B","Stock (Godown) P"].map(h=>`<th style="background:#f9a825">${h}</th>`).join("")}</tr></thead><tbody>${mtShown.map(item=>{const s=stats[item.id]||{};return`<tr><td><b>${esc(item.itemDesc)}</b> <button class="btn btn-sm" style="background:#6a1b9a;padding:1px 7px" title="Ye numbers kaise bane dekho" onclick="App.mtWhy('${item.id}')">🔍</button></td><td>${esc(item.eanNo)}</td><td>${esc(item.pcsPerBox)}</td><td>${s.tPB||0}</td><td>${s.tPP||0}</td><td style="color:#2e7d32;font-weight:700">${s.tPrB||0}</td><td style="color:#2e7d32;font-weight:700">${s.tPrP||0}</td><td>${s.tDB||0}</td><td>${s.tDP||0}</td><td style="background:#ffe0b2;font-weight:700;color:${(s.remB||0)>0?"#e65100":"#2e7d32"}">${s.remB||0}</td><td style="background:#ffe0b2;font-weight:700;color:${(s.remP||0)>0?"#e65100":"#2e7d32"}">${s.remP||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.pendB||0)>0?"#1565c0":"#555"}">${s.pendB||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.stockB||0)>0?"#6a1b9a":"#555"}">${s.stockB||0}</td><td style="background:#fff9c4;font-weight:700;color:${(s.stockP||0)>0?"#6a1b9a":"#555"}">${s.stockP||0}</td></tr>`;}).join("")}</tbody><tfoot><tr style="background:#37474f;color:#fff;font-weight:800"><td colspan="3" style="text-align:right">TOTAL${(dFrom||dTo||chainFilter||temp.mtDivision)?" (Filtered)":""}</td><td>${tot.tPB}</td><td>${tot.tPP}</td><td style="color:#a5d6a7">${tot.tPrB}</td><td style="color:#a5d6a7">${tot.tPrP}</td><td>${tot.tDB}</td><td>${tot.tDP}</td><td style="background:#e65100">${tot.remB}</td><td style="background:#e65100">${tot.remP}</td><td style="background:#1565c0">${tot.pendB}</td><td style="background:#6a1b9a">${tot.stockB}</td><td style="background:#6a1b9a">${tot.stockP}</td></tr></tfoot></table>`;
+  })()}${mtHidden?`<div style="text-align:center;margin-top:10px"><button class="btn btn-sm" style="background:#eceff1;color:#1a237e" onclick="App.toggleMtSumShowAll()">${temp.mtSumShowAll?"▲ Khali item chhupao":`▼ Show All (${mtHidden} chhupe hue)`}</button></div>`:""}</div></div><div class="card"><div class="card-title">${ed?"✏️ Edit Production Entry":"🏭 Add MT Production"}</div><div class="card-body"><div class="grid2"><div><label class="lbl">Date *</label><input class="inp" type="date" id="mtpkDate" value="${ed?ed.date:todayStr()}"></div><div><label class="lbl">Item Select *</label><select class="inp" id="mtpkItem"><option value="">-- Select --</option>${mtItemsFiltered.map(i=>`<option value="${i.id}" ${ed&&ed.mtItemId==i.id?"selected":""}>${esc(i.itemDesc)}${i.eanNo?" (EAN: "+esc(i.eanNo)+")":""}</option>`).join("")}</select></div><div><label class="lbl">Production Qty *</label><input class="inp" type="number" id="mtpkQty" value="${ed?esc(ed.productionQty):""}" placeholder="0"></div><div><label class="lbl">Unit</label><select class="inp" id="mtpkUnit">${["Box","Pcs","Set"].map(u=>`<option ${ed&&ed.productionUnit===u?"selected":""}>${u}</option>`).join("")}</select></div><div><label class="lbl">Batch No</label><input class="inp" id="mtpkBatch" value="${ed?esc(ed.batchNo):""}"></div><div><label class="lbl">Remark</label><input class="inp" id="mtpkRemark" value="${ed?esc(ed.remark):""}"></div></div><div style="display:flex;gap:10px;margin-top:16px">${!isRO()?`<button class="btn btn-primary" onclick="App.saveMtPacking()">${ed?"Update":"💾 Save Production"}</button>`:""} ${!isRO()&&ed?`<button class="btn btn-secondary" onclick="App.cancelEditMtPacking()">Cancel</button>`:""}</div></div></div><div class="card"><div class="card-title">📋 Production History</div><div class="card-body" style="overflow-x:auto"><div style="max-height:600px;overflow-y:auto;border:1px solid #e0e0e0;border-radius:6px"><table class="tbl" style="margin:0"><thead><tr style="background:#1a237e;color:#fff;position:sticky;top:0;z-index:10">${["Date","Item","EAN","Pcs/Box","Qty","Unit","=Box","=Pcs","Batch","Remark","By","Actions"].map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody id="mtPackingHistoryBody">${mtPackingHistoryRows()}</tbody></table></div></div></div>`;
 }
 const MTPackingApp={
   filterMtSummaryByChain(){temp.mtSumChain=document.getElementById("mtSumChain").value;renderTabContent();},
   filterMtSummaryByDate(){temp.mtSumDateFrom=document.getElementById("mtSumDateFrom").value;temp.mtSumDateTo=document.getElementById("mtSumDateTo").value;renderTabContent();},
+  toggleMtSumShowAll(){temp.mtSumShowAll=!temp.mtSumShowAll;renderTabContent();},
   clearMtSummaryDate(){temp.mtSumDateFrom="";temp.mtSumDateTo="";temp.mtSumChain="";renderTabContent();},
   exportMtProductionSummary(){
     const stats=getMtItemStats(temp.mtSumDateFrom||"",temp.mtSumDateTo||"",temp.mtSumChain||"");
     const divItemsSet=getMtDivisionItemNames(temp.mtDivision);
-    const items=divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems;
+    const items=mtAZ(divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems);
     const headers=["Item","EAN","Pcs/Box","PO Box","PO Pcs","Prod Box","Prod Pcs","Disp Box","Disp Pcs","Rem Prod B","Rem Prod P","Pend Disp B","Stock (Godown) B","Stock (Godown) P"];
     const rows=items.map(item=>{const s=stats[item.id]||{};return[item.itemDesc,item.eanNo,item.pcsPerBox,s.tPB||0,s.tPP||0,s.tPrB||0,s.tPrP||0,s.tDB||0,s.tDP||0,s.remB||0,s.remP||0,s.pendB||0,s.stockB||0,s.stockP||0];});
     const tot={tPB:0,tPP:0,tPrB:0,tPrP:0,tDB:0,tDP:0,remB:0,remP:0,pendB:0,stockB:0,stockP:0};
@@ -7050,7 +7056,7 @@ const MTPackingApp={
   printMtProductionSummary(){
     const stats=getMtItemStats(temp.mtSumDateFrom||"",temp.mtSumDateTo||"",temp.mtSumChain||"");
     const divItemsSet=getMtDivisionItemNames(temp.mtDivision);
-    const items=divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems;
+    const items=mtAZ(divItemsSet?state.mtItems.filter(i=>divItemsSet.has(i.itemDesc)):state.mtItems);
     const rows=items.map(item=>{const s=stats[item.id]||{};return{name:item.itemDesc,ean:item.eanNo,remB:s.remB||0,remP:s.remP||0};}).filter(r=>r.remB>0||r.remP>0);
     if(!rows.length){alert("Koi Remaining Production nahi hai print karne ke liye");return;}
     const totRemB=rows.reduce((s,r)=>s+r.remB,0);
@@ -11865,11 +11871,11 @@ const DebitApp={
 Object.assign(App,DebitApp);
 
 // ══ YEAR END PROCESS (Utility) ══
-function yeCompute(){
+function yeCompute(forceTgt){
   const src=FY.label;
-  const tgt=String(temp.yeTarget||fyNextLabel(src)).trim();
+  const tgt=String(forceTgt||temp.yeTarget||fyNextLabel(src)).trim();
   const start=fyStartDate(tgt);
-  const zeroNeg=temp.yeZeroNeg!==false;
+  const zeroNeg=forceTgt?true:temp.yeZeroNeg!==false;
   const by=state.currentUser?state.currentUser.name:"";
   const meta=()=>({savedAt:nowStr(),savedBy:by,_ts:Date.now()});
   let seq=0;const mk=()=>Date.now()*1000+(seq++);
@@ -11922,8 +11928,11 @@ function yeCompute(){
     mtPos.push({...po,items:byMt[pid].map(r=>{const o=(po.items||[]).find(i=>i.id===r.itemId)||{};return{...o,id:r.itemId,qtyBox:r.pendBox,qtyPcs:r.pendPcs,cancelledBox:0,cancelledPcs:0};}),status:"active",manualFullDispatch:false,carryFwd:true,cfFrom:src,...meta()});
     byMt[pid].forEach(r=>lines.push(["Pending PO (MT)",po.poNo+" — "+po.dc+" — "+r.itemDesc,"Box / Pcs",r.pendBox+" / "+r.pendPcs]));
   });
-  return{src,tgt,start,zeroNeg,packings,mtPackings,ledger,pos,mtPos,lines,negCount,
-    sum:{fgCartons,fgProducts:prodSet.size,fgRecords:packings.length,mtPcs,mtItems:mtPackings.length,accItems:ledger.length,poCount:pos.length,mtPoCount:mtPos.length}};
+  // 6. Approve ke liye pending Production Plans (General + MT)
+  const pend=(list,label)=>(list||[]).filter(p=>(p.status||"pending")==="pending").map(p=>{lines.push([label,p.programNo||"",p.date||"",(p.items||[]).length+" items"]);return{...p,status:"pending",carryFwd:true,cfFrom:src,...meta()};});
+  const plans=pend(state.productionPlans,"Pending Planner (General)"),mtPlans=pend(state.mtProductionPlans,"Pending Planner (MT)");
+  return{src,tgt,start,zeroNeg,plans,mtPlans,packings,mtPackings,ledger,pos,mtPos,lines,negCount,
+    sum:{fgCartons,fgProducts:prodSet.size,fgRecords:packings.length,mtPcs,mtItems:mtPackings.length,accItems:ledger.length,poCount:pos.length,mtPoCount:mtPos.length,planCount:plans.length,mtPlanCount:mtPlans.length}};
 }
 function renderYearEndTab(){
   if(!state.currentUser||state.currentUser.role!=="admin")return`<div class="card"><div class="card-body">Ye tab sirf admin ke liye hai.</div></div>`;
@@ -11938,40 +11947,84 @@ function renderYearEndTab(){
     <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-bottom:12px"><div><label class="lbl">Chalu Year</label><div style="padding:9px 14px;background:#eceff1;border-radius:6px;font-weight:800;color:#1a237e">FY ${esc(c.src)}</div></div><div><label class="lbl">Naya Year (aise likho: 2027-28)</label><input class="inp" style="width:150px;margin-bottom:0" value="${esc(c.tgt)}" onchange="App.yeSet('yeTarget',this.value)"></div><label style="font-size:12px;cursor:pointer;padding-bottom:10px"><input type="checkbox" ${c.zeroNeg?"checked":""} onchange="App.yeSet('yeZeroNeg',this.checked)"> Minus (negative) accessory stock zero se shuru karo${c.negCount?` <b style="color:#c62828">(${c.negCount} items minus)</b>`:""}</label></div>
     ${bad?`<div style="color:#c62828;font-size:12px;margin-bottom:10px">⚠️ Naya year ka format sahi nahi ya ${esc(c.src)} se aage ka nahi hai.</div>`:(ex?`<div style="color:#e65100;font-size:12px;margin-bottom:10px">ℹ️ FY ${esc(c.tgt)} pehle se bana hua hai — dobara chalane par sirf opening stock aur pending orders refresh honge.</div>`:"")}
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">${box("Finish Goods (General)",s.fgCartons+" Cts",s.fgProducts+" products, "+s.fgRecords+" carton records","#1a237e")}${box("MT Finish Goods",s.mtPcs+" pcs",s.mtItems+" items","#00838f")}${box("Accessories Stock",s.accItems+" items","opening balance","#6a1b9a")}${box("Pending PO (General)",s.poCount+" PO","pending qty ke saath","#e65100")}${box("Pending PO (MT)",s.mtPoCount+" PO","pending box/pcs ke saath","#2e7d32")}</div>
-    <div style="font-size:12px;color:#666;margin-bottom:14px;line-height:1.6">❌ Naye year me <b>nahi</b> jayega: purani Packing/Dispatch/GRN history, Production Plans, Gate Pass. Wo FY ${esc(c.src)} me hi rahegi. Masters (Users, Item Master, BOM, Store Items) dono years me common hain.</div>
+    <div style="font-size:12px;color:#666;margin-bottom:14px;line-height:1.6">🤖 <b>Auto:</b> 1 April ko (ya uske baad) admin ke app kholte hi ye process apne aap chalega.<br>✅ Approve ke liye pending Planner: General <b>${s.planCount}</b>, MT <b>${s.mtPlanCount}</b>.<br>❌ Naye year me <b>nahi</b> jayega: purani Packing/Dispatch/GRN history, Approved/Rejected Production Plans, Gate Pass. Wo FY ${esc(c.src)} me hi rahegi. Masters (Users, Item Master, BOM, Store Items) dono years me common hain.</div>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" style="background:#37474f" onclick="App.yeExport()">📥 Preview Export (Excel)</button><button class="btn btn-primary" style="padding:11px 24px;font-size:14px" ${bad?"disabled":""} onclick="App.yeRun()">🔒 Year End Karo &amp; Stock Transfer</button></div>
   </div></div>`;
 }
-async function yeRun(){
-  if(!state.currentUser||state.currentUser.role!=="admin"){alert("Sirf admin Year End kar sakta hai");return;}
-  const c=yeCompute(),s=c.sum;
-  if(!fyValid(c.tgt)){alert("Naya year ka format galat hai. Aise likho: 2027-28");return;}
-  if(c.tgt<=c.src){alert("Naya year "+c.src+" ke baad ka hona chahiye");return;}
-  const ex=FY.years.find(y=>y.label===c.tgt);
-  const msg=ex?`⚠️ FY ${c.tgt} pehle se bana hua hai.\n\nDobara chalane par us year ki sirf carry-forward wali entries (opening stock aur pending orders) naye hisaab se badlengi. FY ${c.tgt} me jo kaam hua hai wo nahi chhuega.\n\nContinue?`:`📅 FY ${c.src} ka stock aur pending orders FY ${c.tgt} me jayenge:\n\n• Finish Goods: ${s.fgCartons} Cts (${s.fgProducts} products)\n• MT Stock: ${s.mtPcs} pcs (${s.mtItems} items)\n• Accessories: ${s.accItems} items\n• Pending PO (General): ${s.poCount}\n• Pending PO (MT): ${s.mtPoCount}\n\nFY ${c.src} ka data jyon ka tyon rahega. Pehle ek backup bhi download hoga. Continue?`;
-  if(!confirm(msg))return;
-  try{ await App.downloadBackup(); }catch(e){}
+// ── Year End: carry-forward merge — naye year me aapne jo badla wo safe rehta hai ──
+const YE_META={id:1,savedAt:1,savedBy:1,_ts:1,cfBase:1};
+const yeSig=v=>cloudHash(cloudStable(v));
+function yeStamp(r){const b={};Object.keys(r).forEach(k=>{if(!YE_META[k]&&r[k]!==undefined)b[k]=yeSig(r[k]);});return{...r,cfBase:b};}
+function yeMergeOne(old,fresh){
+  const out=yeStamp(fresh);out.id=old.id;const base=old.cfBase;
+  new Set([...Object.keys(old),...Object.keys(fresh)]).forEach(k=>{
+    if(YE_META[k])return;
+    const inOld=old[k]!==undefined;
+    const changed=base?((inOld||base[k]!==undefined)&&(inOld?yeSig(old[k])!==base[k]:true)):(inOld&&!["items","totalQty","cartons","qty","qtyKg","qtyPk","productionQty"].includes(k));
+    if(!changed)return;
+    if(inOld)out[k]=old[k];else delete out[k];
+  });
+  return out;
+}
+// prev = pichhli baar carry hui keys; leftover(x) = jo ab purane year se nahi aa raha, use rakhna ho to record lautao
+function yeMerge(existing,fresh,keyOf,prev,leftover){
+  const out=existing.filter(x=>!x.carryFwd),map=new Map(),was=new Set(prev||[]),keys=[],seen=new Set();
+  existing.forEach(x=>{if(x.carryFwd)map.set(String(keyOf(x)),x);});
+  const ownIds=new Set(out.map(x=>String(x.id)));
+  fresh.forEach(f=>{
+    const k=String(keyOf(f));seen.add(k);
+    const o=map.get(k);
+    if(o){out.push(yeMergeOne(o,f));keys.push(k);return;}
+    if(was.has(k)){keys.push(k);return;} // naye year me aapne delete kiya tha — wapas mat lao
+    if(ownIds.has(String(f.id)))return;
+    out.push(yeStamp(f));keys.push(k);
+  });
+  map.forEach((o,k)=>{if(seen.has(k)||!leftover)return;const r=leftover(o);if(r)out.push(r);});
+  return{out,keys};
+}
+let _yeBusy=false;
+async function yeApply(tgt,auto){
+  if(_yeBusy)return null;_yeBusy=true;
+  const cloud=!!Cloud.session;let locked=false,added=null;
   try{
-    const pre=ex?(ex.prefix||""):("fy"+c.tgt+"__");
-    const rd=async k=>{try{const v=await IDB.get("jpl_"+pre+k);return Array.isArray(v)?v:[];}catch(e){return [];}};
-    const wr=(k,v)=>IDB.set("jpl_"+pre+k,v);
-    const oPk=await rd("packings"),oMt=await rd("mt_packings"),oLg=await rd("store_ledger"),oPo=await rd("pos"),oMpo=await rd("mt_pos"),nDisp=await rd("dispatches"),nMtDisp=await rd("mt_dispatches");
-    // carry-forward wali purani entries hatao, naye hisaab se dobara banao
-    await wr("packings",[...oPk.filter(x=>!x.carryFwd),...c.packings]);
-    await wr("mt_packings",[...oMt.filter(x=>!x.carryFwd),...c.mtPackings]);
-    await wr("store_ledger",[...oLg.filter(x=>!x.carryFwd),...c.ledger]);
-    // Pending POs: same id rakhte hain taaki naye year ke dispatch jude rahein
-    const fPo=new Set(c.pos.map(p=>String(p.id))),fMp=new Set(c.mtPos.map(p=>String(p.id)));
+    if(cloud){
+      if(Cloud.role!=="admin")throw new Error("Cloud par admin login chahiye");
+      for(let i=0;i<120&&Cloud.busy;i++)await new Promise(r=>setTimeout(r,500));
+      if(Cloud.busy)throw new Error("Cloud sync chal raha hai, thodi der baad dobara try karo");
+      Cloud.busy=true;locked=true;
+      await Cloud.flush();
+      await Cloud.pullFy("all");
+    }
+    let ex=FY.years.find(y=>y.label===tgt);
+    if(auto&&ex)return null;
+    if(cloud&&ex)await Cloud.pullFy(tgt);
+    const c=yeCompute(tgt);
+    try{await App.downloadBackup();}catch(e){}
+    const pre=ex?(ex.prefix||""):("fy"+tgt+"__");
+    if(!ex){added={label:tgt,prefix:pre,createdAt:new Date().toISOString(),carriedFrom:c.src};FY.years.push(added);ex=added;}
+    else ex.refreshedAt=new Date().toISOString();
+    const rd=async k=>{const v=await IDB.get("jpl_"+pre+k);return Array.isArray(v)?v:[];};
+    const wr=async(k,v)=>{await IDB.set("jpl_"+pre+k,v);const b=Cloud.base&&Cloud.base[tgt+"|"+k];if(v.length||(b&&b.mode))Cloud.onSave(pre+k,v);};
+    const nDisp=await rd("dispatches"),nMtDisp=await rd("mt_dispatches");
     const usedGen=po=>nDisp.some(d=>(d.items||[]).some(di=>String(di.poNo!=null?di.poNo:d.poNo)===String(po.poNo)));
     const usedMt=po=>nMtDisp.some(d=>String(d.poId)===String(po.id));
-    const poOut=[];
-    oPo.forEach(p=>{ if(!p.carryFwd){poOut.push(p);return;} if(fPo.has(String(p.id)))return; if(usedGen(p))poOut.push({...p,items:(p.items||[]).map(i=>({...i,qty:0,pendingQty:0}))}); });
-    c.pos.forEach(p=>poOut.push(p));
-    const mpOut=[];
-    oMpo.forEach(p=>{ if(!p.carryFwd){mpOut.push(p);return;} if(fMp.has(String(p.id)))return; if(usedMt(p))mpOut.push({...p,items:(p.items||[]).map(i=>({...i,qtyBox:0,qtyPcs:0,cancelledBox:0,cancelledPcs:0}))}); });
-    c.mtPos.forEach(p=>mpOut.push(p));
-    await wr("pos",poOut);
-    await wr("mt_pos",mpOut);
+    const zero=(o,f)=>({...o,items:(o.items||[]).map(i=>({...i,...f}))});
+    const done=p=>p.status==="approved"||p.status==="rejected"?p:null;
+    const byId=x=>x.id,prevKeys=ex.cfKeys||{},cfKeys={};
+    const plan=[
+      ["packings",c.packings,byId],
+      ["mt_packings",c.mtPackings,x=>x.mtItemId],
+      ["store_ledger",c.ledger,x=>x.itemName],
+      ["pos",c.pos,byId,o=>usedGen(o)?zero(o,{qty:0,pendingQty:0}):null],
+      ["mt_pos",c.mtPos,byId,o=>usedMt(o)?zero(o,{qtyBox:0,qtyPcs:0,cancelledBox:0,cancelledPcs:0}):null],
+      ["production_plans",c.plans,byId,done],
+      ["mt_production_plans",c.mtPlans,byId,done]
+    ];
+    for(const [store,fresh,keyOf,leftover] of plan){
+      const m=yeMerge(await rd(store),fresh,keyOf,prevKeys[store],leftover);
+      await wr(store,m.out);cfKeys[store]=m.keys;
+    }
+    ex.cfKeys=cfKeys;
     // Store Purchase Order: is saal ka aaya hua maal PO me yaad rakho (naye saal me baki sahi dikhe)
     try{
       let ch=false;
@@ -11980,18 +12033,52 @@ async function yeRun(){
         po.rcvArchive=(po.rcvArchive||[]).filter(function(a){return a.fy!==c.src;});
         po.rcvArchive.push({fy:c.src,items:r});ch=true;
       });
-      if(ch)persist("store_pos",state.storePOs);
+      if(ch)await persist("store_pos",state.storePOs);
     }catch(e){console.error(e);}
-    if(!ex)FY.years.push({label:c.tgt,prefix:pre,createdAt:new Date().toISOString(),carriedFrom:c.src});
-    else ex.refreshedAt=new Date().toISOString();
     await DB.saveRaw("fy_registry",{base:FY.base,years:FY.years});
-    temp.yeDone={tgt:c.tgt,src:c.src,rerun:!!ex,sum:s};
+    added=null;
+    let pending=false;
+    if(cloud){try{await Cloud.flush();}catch(e){console.error(e);pending=true;}if(Object.keys(Cloud.outbox).length)pending=true;}
+    return{tgt,src:c.src,sum:c.sum,pending};
+  }catch(e){
+    if(added)FY.years=FY.years.filter(y=>y!==added);
+    throw e;
+  }finally{if(locked)Cloud.busy=false;_yeBusy=false;}
+}
+async function yeRun(){
+  if(!state.currentUser||state.currentUser.role!=="admin"){alert("Sirf admin Year End kar sakta hai");return;}
+  const c=yeCompute(),s=c.sum;
+  if(!fyValid(c.tgt)){alert("Naya year ka format galat hai. Aise likho: 2027-28");return;}
+  if(c.tgt<=c.src){alert("Naya year "+c.src+" ke baad ka hona chahiye");return;}
+  const ex=FY.years.find(y=>y.label===c.tgt);
+  const msg=ex?`⚠️ FY ${c.tgt} pehle se bana hua hai.\n\nDobara chalane par carry-forward entries refresh hongi. FY ${c.tgt} me aapne jo badla ya delete kiya hai wo waisa hi rahega.\n\nContinue?`:`📅 FY ${c.src} se FY ${c.tgt} me jayenge:\n\n• Finish Goods: ${s.fgCartons} Cts (${s.fgProducts} products)\n• MT Stock: ${s.mtPcs} pcs (${s.mtItems} items)\n• Accessories: ${s.accItems} items\n• Pending PO (General): ${s.poCount}\n• Pending PO (MT): ${s.mtPoCount}\n• Pending Planner (General): ${s.planCount}\n• Pending Planner (MT): ${s.mtPlanCount}\n\nPehle ek backup bhi download hoga. Continue?`;
+  if(!confirm(msg))return;
+  try{
+    const r=await yeApply(c.tgt,false);if(!r)return;
+    temp.yeDone={tgt:r.tgt,src:r.src,rerun:!!ex,sum:r.sum};
     renderTabContent();
+    if(r.pending)alert("⚠️ Data is device par ban gaya hai, par cloud par abhi poora nahi gaya. Internet chalu rakho aur app khula rakho.");
   }catch(e){
     console.error(e);
     alert("❌ Year End me error aaya: "+(e&&e.message?e.message:e)+"\n\nPurana data safe hai. Dobara try karo.");
   }
 }
+// ── AUTO Year End: 31 March ke baad (1 April se) admin ke app kholte hi ──
+let _yeAutoAt=0;
+async function yeAutoCheck(){
+  try{
+    const u=state.currentUser;
+    if(!u||u.role!=="admin"||!FY.label||FY.label!==fyLatest()||!autoJobsAllowed())return;
+    const tgt=fyNextLabel(FY.label);
+    if(todayStr()<fyStartDate(tgt))return;
+    if(Cloud.session&&(!Cloud.firstPullDone||Cloud.role!=="admin"||navigator.onLine===false))return;
+    if(_yeBusy||Date.now()-_yeAutoAt<600000)return;
+    _yeAutoAt=Date.now();
+    const r=await yeApply(tgt,true);if(!r)return;
+    if(confirm(`✅ Auto Year End ho gaya — FY ${r.tgt} ban gaya.\n\nStock, pending PO aur pending Planner aa gaye hain.${r.pending?"\n⚠️ Cloud par bhejna abhi baaki hai, app khula rakho.":""}\n\nAbhi FY ${r.tgt} me jayein?`))fyChoose(r.tgt);
+  }catch(e){console.error("Auto Year End",e);try{showSyncPill("err","⚠️ Auto Year End nahi ho paya — 10 min baad dobara try hoga",6000);}catch(x){}}
+}
+setTimeout(yeAutoCheck,20000);setInterval(yeAutoCheck,60000);
 const YearEndApp={
   yeSet(k,v){temp[k]=v;temp.yeDone=null;renderTabContent();},
   yeRun(){return yeRun();},
@@ -13098,7 +13185,7 @@ window.App=App; window.AC=AC;
 </script>
 <script>
 // PWA: service worker register + update notice
-const APP_BUILD="20261223-1";
+const APP_BUILD="20261224-1";
 (function(){
   if(!("serviceWorker" in navigator)||!/^https?:$/.test(location.protocol))return;
   window.addEventListener("load",function(){
